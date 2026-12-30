@@ -33,10 +33,12 @@ export class Game {
     this.scheduleResize = () => {
       if (this.resizeQueued) return;
       this.resizeQueued = true;
-      requestAnimationFrame(() => {
+      // iOS Safari can dispatch orientationchange before the layout viewport
+      // has its final dimensions. Wait two frames before measuring the root.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
         this.resizeQueued = false;
         this.resize();
-      });
+      }));
     };
     window.addEventListener("resize", this.scheduleResize, { passive: true });
     window.addEventListener("orientationchange", this.scheduleResize, { passive: true });
@@ -79,9 +81,12 @@ export class Game {
   resize() {
     const root = document.querySelector("#game-root");
     const rect = root.getBoundingClientRect();
-    const vv = window.visualViewport;
-    const w = Math.max(1, Math.round(vv?.width || rect.width || window.innerWidth));
-    const h = Math.max(1, Math.round(vv?.height || rect.height || window.innerHeight));
+    // The root's CSS layout box is the source of truth. visualViewport can
+    // report stale portrait dimensions for a moment after iPhone rotation.
+    const w = Math.max(1, Math.round(rect.width || root.clientWidth || window.innerWidth));
+    const h = Math.max(1, Math.round(rect.height || root.clientHeight || window.innerHeight));
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
     this.renderer.resize(w, h);
     this.camera.resize(w / h);
   }
