@@ -1,5 +1,5 @@
 # Development Status
-## VS01 — IN PROGRESS
-Included: 3D factory prototype, player movement, Ravena follow, camera, mobile joystick, build one machine, simple production tick, local save v1, responsive HUD and diagnostics hook.
-Pending: visual validation on iPhone, improved character rig/animation, production interaction polish, real art assets, audio, accessibility, quality profiles, deeper economy and maintenance systems.
-Do not mark TESTED or VERIFIED until actual device validation.
+## VS03 — Production loop and first order (prototype)
+Added persistent order delivery count, 100-unit order progress, factory panel delivery action and R$ 1,500 reward per completed order. Existing v1 saves migrate safely through normalization. Production remains prototype-rate income; gameplay visual/device validation is still required.
+## Preserved
+VS02-B2 industrial environment and user-validated VS02-B3 landscape controls. No camera, movement, joystick or scene changes.
