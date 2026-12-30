@@ -42,14 +42,27 @@
     border-width: 4px;
   }
   #stick-knob { left: 18px; top: 18px; width: 38px; height: 38px; border-width: 3px; }
+  /* Keep gameplay actions in a dedicated compact grid, clear of the bottom menu. */
   #action-buttons {
     right: max(12px, env(safe-area-inset-right));
-    bottom: max(58px, calc(52px + env(safe-area-inset-bottom)));
-    flex-direction: row;
-    gap: 6px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    display: grid;
+    grid-template-columns: 42px 42px;
+    grid-template-rows: 42px 42px 38px;
+    gap: 7px;
+    align-items: center;
+    justify-items: center;
+    padding: 7px;
+    border-radius: 16px;
+    background: #142d4bc9;
+    border: 2px solid #07172899;
+    box-shadow: 0 3px 0 #07172899;
   }
-  #action-buttons button { width: 39px; height: 39px; font-size: 22px; border-width: 2px; }
-  #action-buttons #build-button { height: 39px; padding: 0 10px; font-size: 11px; }
+  #action-buttons button { width: 42px; height: 42px; font-size: 22px; border-width: 2px; }
+  #action-buttons #reset-button { grid-column: 1 / 3; width: 42px; }
+  #action-buttons #build-button { grid-column: 1 / 3; width: 86px; height: 38px; padding: 0 8px; font-size: 11px; }
   #panel { max-height: 82dvh; }
 }
 @media (max-width: 380px) {
