@@ -6,6 +6,8 @@ import { GameLoop } from "./GameLoop.js";
 import { Renderer } from "../rendering/Renderer.js";
 import { Lighting } from "../rendering/Lighting.js";
 import { World } from "../world/World.js";
+import { Buildings } from "../world/Buildings.js";
+import { makeMaterials } from "../rendering/Materials.js";
 import { Player } from "../characters/Player.js";
 import { Ravena } from "../characters/Ravena.js";
 import { CameraController } from "../camera/CameraController.js";
@@ -22,10 +24,13 @@ export class Game {
     this.renderer = new Renderer(THREE, canvas, QUALITY);
     this.lighting = new Lighting(THREE, this.manager.scene);
     this.world = new World(THREE, this.manager);
+    this.worldMaterials = makeMaterials(THREE);
+    this.buildings3D = new Buildings(THREE, this.manager, this.worldMaterials);
     this.player = new Player(THREE, this.manager);
     this.ravena = new Ravena(THREE, this.manager);
     this.camera = new CameraController(THREE, this.renderer.camera, this.player.root, canvas, GAME.camera);
     this.production = new ProductionSystem(save, ui);
+    this.production.onBuildingBuilt = () => this.buildings3D.sync(this.save.state.buildings);
     this.loop = new GameLoop(dt => this.update(dt), () => this.render());
 
     this.resize = this.resize.bind(this);
@@ -58,6 +63,7 @@ export class Game {
   start() {
     this.save.load();
     this.world.build();
+    this.buildings3D.sync(this.save.state.buildings);
     this.player.build();
     this.ravena.build();
     this.camera.update(0);
@@ -72,6 +78,7 @@ export class Game {
     this.ravena.update(dt, this.player.root.position);
     this.camera.update(dt);
     this.production.update(dt);
+    this.buildings3D.update(dt);
   }
 
   render() {
