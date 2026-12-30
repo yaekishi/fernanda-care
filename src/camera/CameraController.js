@@ -11,7 +11,7 @@ export class CameraController {
     this.isPortrait = this.aspect < 1;
 
     this.followSpeed = 4.5;
-    this.lookAheadDistance = 2.5;
+    this.lookAheadDistance = 1.4;
     this.lookAheadSmooth = 3.0;
 
     this.previousTargetPosition = target.position.clone();
@@ -27,11 +27,11 @@ export class CameraController {
 
   applyPreset() {
     if (this.isPortrait) {
-      this.camera.fov = 43;
-      this.zoomMultiplier = 1.08;
+      this.camera.fov = 40;
+      this.zoomMultiplier = 0.88;
     } else {
-      this.camera.fov = 38;
-      this.zoomMultiplier = 0.92;
+      this.camera.fov = 36;
+      this.zoomMultiplier = 0.8;
     }
 
     this.camera.updateProjectionMatrix();
