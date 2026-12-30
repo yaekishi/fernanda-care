@@ -30,6 +30,14 @@ export class Game {
 
     this.resize = this.resize.bind(this);
     this.resizeQueued = false;
+    this.scheduleResize = () => {
+      if (this.resizeQueued) return;
+      this.resizeQueued = true;
+      requestAnimationFrame(() => {
+        this.resizeQueued = false;
+        this.resize();
+      });
+    };
     window.addEventListener("resize", this.scheduleResize, { passive: true });
     window.addEventListener("orientationchange", this.scheduleResize, { passive: true });
     window.addEventListener("pageshow", this.scheduleResize, { passive: true });
@@ -40,14 +48,6 @@ export class Game {
       this.viewportObserver = new ResizeObserver(this.scheduleResize);
       this.viewportObserver.observe(document.querySelector("#game-root"));
     }
-    this.scheduleResize = () => {
-      if (this.resizeQueued) return;
-      this.resizeQueued = true;
-      requestAnimationFrame(() => {
-        this.resizeQueued = false;
-        this.resize();
-      });
-    };
 
     this.input.attach(this.player, this.camera);
     this.ui.bind(this);
