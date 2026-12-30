@@ -1,0 +1,2 @@
+import { makeMaterials } from "../rendering/Materials.js";import { Ground } from "./Ground.js";import { Factory } from "./Factory.js";import { Props } from "./Props.js";
+export class World{constructor(T,manager){this.T=T;this.manager=manager;this.m=makeMaterials(T)}build(){new Ground(this.T,this.manager,this.m).build();new Factory(this.T,this.manager,this.m).build();new Props(this.T,this.manager,this.m).build()}}

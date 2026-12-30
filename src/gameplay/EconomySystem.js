@@ -1,0 +1,1 @@
+export class EconomySystem{constructor(state){this.state=state}canAfford(cost){return this.state.money>=cost}spend(cost){if(!this.canAfford(cost))return false;this.state.money-=cost;return true}}

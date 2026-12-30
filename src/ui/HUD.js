@@ -1,0 +1,1 @@
+export class HUD{constructor(root){this.root=root}setMoney(v){this.root.querySelector("#money").textContent=Math.floor(v).toLocaleString("pt-BR")}}

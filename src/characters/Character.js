@@ -1,0 +1,1 @@
+export class Character{constructor(T,manager){this.T=T;this.manager=manager;this.root=new T.Group();this.parts=new T.Group();this.root.add(this.parts)}add(mesh,x,y,z){mesh.position.set(x,y,z);this.parts.add(mesh);return mesh}}

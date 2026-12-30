@@ -1,0 +1,1 @@
+export class Notifications{show(message){const e=document.querySelector("#toast");e.textContent=message;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2000)}}

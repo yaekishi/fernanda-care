@@ -1,0 +1,1 @@
+export class EventBus{#events=new Map();on(name,fn){const a=this.#events.get(name)||[];a.push(fn);this.#events.set(name,a);return()=>this.off(name,fn)}off(name,fn){this.#events.set(name,(this.#events.get(name)||[]).filter(x=>x!==fn))}emit(name,data){for(const fn of this.#events.get(name)||[])fn(data)}}

@@ -1,0 +1,1 @@
+export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));export const damp=(a,b,lambda,dt)=>a+(b-a)*(1-Math.exp(-lambda*dt));

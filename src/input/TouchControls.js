@@ -1,0 +1,1 @@
+export function preventGameTextSelection(root){root.addEventListener("contextmenu",e=>e.preventDefault());root.addEventListener("selectstart",e=>{if(!e.target.matches("input,textarea,[contenteditable=true]"))e.preventDefault()})}

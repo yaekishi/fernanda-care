@@ -1,0 +1,1 @@
+export class CharacterAnimation{constructor(root){this.root=root;this.time=0}update(dt,moving){this.time+=dt;this.root.position.y=Math.abs(Math.sin(this.time*9))*(moving?.045:0);this.root.rotation.y=this.root.rotation.y;}}

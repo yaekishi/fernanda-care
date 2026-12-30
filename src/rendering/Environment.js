@@ -1,0 +1,1 @@
+export function makeSky(T,scene){const sky=new T.Mesh(new T.SphereGeometry(180,24,16),new T.MeshBasicMaterial({color:0x9bcfe2,side:T.BackSide}));scene.add(sky);return sky}

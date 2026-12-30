@@ -1,0 +1,1 @@
+export class MainMenu{constructor(ui){this.ui=ui}open(){this.ui.open("settings")}}

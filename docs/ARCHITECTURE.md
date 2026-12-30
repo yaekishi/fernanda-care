@@ -1,0 +1,2 @@
+# Architecture — Vertical Slice 01
+Three.js 0.188.0 via CDN, native ES Modules, no bundler, GitHub Pages static hosting. Modules separated by core, rendering, world, characters, camera, input, gameplay, UI, save and utilities. Save schema v1 is independent of the legacy v16 save. Keep modules small, avoid hidden globals and dispose Three.js resources on scene replacement. Mobile-first; user iPhone screenshot validation is required for visual acceptance.

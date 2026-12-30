@@ -1,0 +1,1 @@
+export class ProgressionSystem{constructor(state){this.state=state}get level(){return 1+Math.floor(this.state.produced/1000)}}

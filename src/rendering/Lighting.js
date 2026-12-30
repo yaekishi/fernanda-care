@@ -1,0 +1,1 @@
+export class Lighting{constructor(T,scene){scene.add(new T.HemisphereLight(0xdff5ff,0x60704b,1.25));const sun=new T.DirectionalLight(0xfff0d4,2.2);sun.position.set(-24,38,22);scene.add(sun);const fill=new T.DirectionalLight(0x8ecbff,.55);fill.position.set(20,14,-18);scene.add(fill)}}

@@ -1,0 +1,2 @@
+# Art Direction — Vertical Slice 01
+Premium stylized 3D cartoon industrial world: bold but controlled palette, warm sunlight, cool fill, readable silhouettes, soft material response, playful rounded machinery with believable industrial cues. Avoid primitive placeholder appearance in accepted milestones. Keep sky, ground and machine colors legible in daylight and weather. UI should feel polished, compact and touch-first.

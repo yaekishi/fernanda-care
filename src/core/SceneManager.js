@@ -1,0 +1,1 @@
+export class SceneManager{constructor(THREE){this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x9bcfe2);this.scene.fog=new THREE.Fog(0x9bcfe2,65,145)}add(o){this.scene.add(o)}dispose(){this.scene.traverse(o=>{o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()})}}

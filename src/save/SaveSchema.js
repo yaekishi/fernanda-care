@@ -1,0 +1,1 @@
+export const SAVE_SCHEMA={version:1,money:12500,machineBuilt:false,produced:0};export function normalizeSave(data){return {...SAVE_SCHEMA,...(data||{}),version:1}}

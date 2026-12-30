@@ -1,0 +1,1 @@
+export const GAME={version:"vs01",startingMoney:12500,worldSize:64,playerSpeed:6,productionPerMinute:180,saveKey:"fernanda-care-save-v1",camera:{minZoom:16,maxZoom:38,defaultZoom:27},colors:{navy:0x18324e,blue:0x31b9d9,teal:0x28c8b0,coral:0xf07c65,yellow:0xf3c64f,grass:0x79b86b,floor:0xc6c4a4}};

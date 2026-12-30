@@ -1,0 +1,1 @@
+export const QUALITY={pixelRatioMax:1.5,shadows:false,antialias:true,fog:true,diagnostics:true};

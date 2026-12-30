@@ -1,0 +1,20 @@
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js";
+import { GAME } from "../config/gameConfig.js";
+import { QUALITY } from "../config/qualityConfig.js";
+import { SceneManager } from "./SceneManager.js";
+import { GameLoop } from "./GameLoop.js";
+import { Renderer } from "../rendering/Renderer.js";
+import { Lighting } from "../rendering/Lighting.js";
+import { World } from "../world/World.js";
+import { Player } from "../characters/Player.js";
+import { Ravena } from "../characters/Ravena.js";
+import { CameraController } from "../camera/CameraController.js";
+import { ProductionSystem } from "../gameplay/ProductionSystem.js";
+export class Game{
+ constructor({canvas,save,ui,input}){this.canvas=canvas;this.save=save;this.ui=ui;this.input=input;this.THREE=THREE;this.manager=new SceneManager(THREE);this.renderer=new Renderer(THREE,canvas,QUALITY);this.lighting=new Lighting(THREE,this.manager.scene);this.world=new World(THREE,this.manager);this.player=new Player(THREE,this.manager);this.ravena=new Ravena(THREE,this.manager);this.camera=new CameraController(THREE,this.renderer.camera,this.player.root,canvas,GAME.camera);this.production=new ProductionSystem(save,ui);this.loop=new GameLoop(dt=>this.update(dt),()=>this.render());this.resize=this.resize.bind(this);window.addEventListener("resize",this.resize);window.addEventListener("orientationchange",this.resize);this.input.attach(this.player,this.camera);this.ui.bind(this);}
+ start(){this.save.load();this.world.build();this.player.build();this.ravena.build();this.camera.update(0);this.resize();this.ui.refresh(this.save.state);this.loop.start();document.querySelector("#loading").classList.add("hidden");}
+ update(dt){this.player.update(dt,this.input.vector);this.ravena.update(dt,this.player.root.position);this.camera.update(dt);this.production.update(dt);}
+ render(){this.renderer.render(this.manager.scene,this.camera.camera)}
+ resize(){const w=innerWidth,h=innerHeight;this.renderer.resize(w,h);this.camera.resize(w/h)}
+ diagnostics(){return {fps:this.renderer.fps,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,dpr:this.renderer.getPixelRatio()}}
+}

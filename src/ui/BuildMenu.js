@@ -1,0 +1,1 @@
+export class BuildMenu{constructor(ui){this.ui=ui}open(){this.ui.open("build")}}

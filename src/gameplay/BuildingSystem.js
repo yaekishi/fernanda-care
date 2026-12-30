@@ -1,0 +1,1 @@
+export class BuildingSystem{constructor(production){this.production=production}buildFirstMachine(){return this.production.buildMachine()}}

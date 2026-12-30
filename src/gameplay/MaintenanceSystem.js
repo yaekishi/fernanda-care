@@ -1,0 +1,1 @@
+export class MaintenanceSystem{constructor(){this.faults=[]}createFault(machine,type){this.faults.push({machine,type,active:true})}resolve(index){if(this.faults[index])this.faults[index].active=false}}
