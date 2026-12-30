@@ -1,5 +1,5 @@
 # Fernanda Care — Vertical Slice 01
-New independent game prototype. This project does not reuse the legacy v16 code or save.
+New independent game prototype. This project does not reuse the legacy v17 code or save.
 
 ## Run
 Serve the folder over HTTP (GitHub Pages or local static server). ES modules do not run reliably from `file://`.

@@ -53,11 +53,32 @@ export class Buildings {
       }
       // Status lamp gives each station a recognizable active silhouette.
       cyl(.16,.18,m.teal,.92,2.08,-.7,g,10);
+      // Moving product units make the station read as an active production line.
+      const products=[];
+      for(let p=0;p<3;p++){
+        const product=box(new T.BoxGeometry(.28,.22,.28),p%2?m.yellow:m.coral,-1.05+p*.72,.82,.65,g);
+        product.castShadow=true;
+        products.push(product);
+      }
+      g.userData.products=products;
       g.userData.stationType=type; g.userData.phase=index*.7;
+      g.userData.rollers=g.children.filter(o=>o.geometry?.type==="CylinderGeometry");
       this.root.add(g);this.stationGroups.push(g);
     });
   }
   update(dt){
-    for(const g of this.stationGroups){g.userData.phase+=dt;const lamp=g.children[g.children.length-1];if(lamp?.material)lamp.material=this.m[g.userData.phase%2<1?"teal":"yellow"];}
+    for(const g of this.stationGroups){
+      g.userData.phase+=dt;
+      // Rollers rotate continuously and product blocks travel across the belt.
+      for(const roller of g.userData.rollers||[]) roller.rotation.x += dt*2.8;
+      for(let i=0;i<(g.userData.products||[]).length;i++){
+        const product=g.userData.products[i];
+        const travel=((g.userData.phase*.72+i*.78)%2.05)-1.025;
+        product.position.x=travel;
+        product.position.y=.82+Math.sin(g.userData.phase*4+i)*.025;
+      }
+      const lamp=g.children[g.children.length-1];
+      if(lamp?.material)lamp.material=this.m[Math.floor(g.userData.phase*2)%2?"teal":"yellow"];
+    }
   }
 }

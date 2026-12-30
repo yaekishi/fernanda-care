@@ -87,3 +87,15 @@
     pointer-events: none;
   }
 }
+
+/* VS06 v17: extra breathing room for touch controls in short landscape view. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #joystick, #action-buttons {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  #joystick { width: 76px; height: 76px; }
+  #stick-knob { left: 16px; top: 16px; width: 36px; height: 36px; }
+  #action-buttons { gap: 6px; }
+  #action-buttons button { width: 37px; height: 37px; }
+  #action-buttons #build-button { min-width: 62px; }
+}
