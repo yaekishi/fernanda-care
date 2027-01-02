@@ -65,7 +65,7 @@ export class Ground {
       return o;
     };
     // Grama base + manchas de tom mais escuro (fundidas depois).
-    const grass = add(new T.PlaneGeometry(64, 64), m.grass, 0, -0.04, 0);
+    const grass = add(new T.PlaneGeometry(140, 140), m.grass, 0, -0.04, 0); // v26: sem void nas bordas
     grass.rotation.x = -Math.PI / 2;
     const patches = [
       [-24, -18, 7], [22, -20, 8], [-26, 12, 6], [26, 8, 7],
@@ -83,11 +83,11 @@ export class Ground {
       : m.floor;
     const floor = add(new T.PlaneGeometry(27, 21), floorMaterial, 0, 0.01, 6);
     floor.rotation.x = -Math.PI / 2;
-    // Estrada ao sul + faixas.
-    const road = add(new T.PlaneGeometry(64, 9), m.navy, 0, 0.005, 22);
+    // Estrada ao sul, FORA da cerca (z=24): asfalto + faixas.
+    const road = add(new T.PlaneGeometry(140, 9), m.navy, 0, 0.005, 29);
     road.rotation.x = -Math.PI / 2;
-    for (let i = -28; i < 29; i += 4) {
-      add(new T.BoxGeometry(2.2, 0.025, 0.18), m.yellow, i, 0.04, 22);
+    for (let i = -48; i < 49; i += 4) {
+      add(new T.BoxGeometry(2.2, 0.025, 0.18), m.yellow, i, 0.04, 29);
     }
   }
 }

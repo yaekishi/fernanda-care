@@ -2,11 +2,22 @@
 // ~580 meshes (1 draw call cada); fundir estáticos que compartilham o
 // mesmo material derruba os draw calls para dentro do guardrail (<150)
 // sem mudar o visual. Transformações do mundo são "assadas" na geometria
-// fundida. Meshes com userData.noMerge (animados, lâmpada, produtos,
+// fundida RELATIVA ao grupo raiz do merge (v26: antes assava a matriz
+// MUNDIAL e recolocava sob o grupo — grupo fora da origem = transformação
+// duplicada: cabeça/pernas da Ravena soltas, braços de funcionários
+// flutuando, escritório/depósito deslocados para fora do lugar).
+// Meshes com userData.noMerge (animados, lâmpada, produtos,
 // contornos) ficam fora. Sem dependência de addons do Three.
 export function mergeByMaterial(T, root, { castShadow = false, receiveShadow = true, castOnlyMaterials = null } = {}) {
   if (!T.BufferGeometry || !T.Float32BufferAttribute) return root;
   root.updateMatrixWorld?.(true);
+  // Inversa da matriz mundial da raiz: a geometria fundida vive como
+  // filha da raiz, então cada peça é assada no espaço LOCAL da raiz.
+  let rootInverse = null;
+  if (T.Matrix4 && root.matrixWorld) {
+    const m = new T.Matrix4();
+    if (m.copy && m.invert) rootInverse = m.copy(root.matrixWorld).invert();
+  }
   const byMaterial = new Map();
   const kept = [];
   const collect = (obj, parentMatrix) => {
@@ -15,7 +26,19 @@ export function mergeByMaterial(T, root, { castShadow = false, receiveShadow = t
         const geo = child.geometry.toNonIndexed
           ? child.geometry.toNonIndexed()
           : child.geometry.clone();
-        if (child.matrixWorld && geo.applyMatrix4) geo.applyMatrix4(child.matrixWorld);
+        if (child.matrixWorld && geo.applyMatrix4) {
+          if (rootInverse && T.Matrix4) {
+            const rel = new T.Matrix4();
+            if (rel.multiplyMatrices) {
+              rel.multiplyMatrices(rootInverse, child.matrixWorld);
+              geo.applyMatrix4(rel);
+            } else {
+              geo.applyMatrix4(child.matrixWorld);
+            }
+          } else {
+            geo.applyMatrix4(child.matrixWorld);
+          }
+        }
         const key = child.material;
         if (!byMaterial.has(key)) byMaterial.set(key, []);
         byMaterial.get(key).push(geo);

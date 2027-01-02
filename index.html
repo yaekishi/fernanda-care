@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#10243c">
-<title>Fernanda Care — VS06 v25</title>
+<title>Fernanda Care — VS06 v26</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles/base.css?v=VS06-v25-20270102">
-<link rel="stylesheet" href="./styles/game.css?v=VS06-v25-20270102">
-<link rel="stylesheet" href="./styles/mobile.css?v=VS06-v25-20270102">
+<link rel="stylesheet" href="./styles/base.css?v=VS06-v26-20270102">
+<link rel="stylesheet" href="./styles/game.css?v=VS06-v26-20270102">
+<link rel="stylesheet" href="./styles/mobile.css?v=VS06-v26-20270102">
 </head>
 <body>
 <div id="game-root"><canvas id="game-canvas"></canvas>
@@ -17,7 +17,7 @@
 <div class="hud-chip production">Produção <span id="rate">0</span>/min</div>
 <div class="hud-chip components">Componentes <span id="components">50</span></div>
 <div class="hud-chip finished">Acabados <span id="finished">0/100</span></div>
-<div class="hud-chip" id="version-chip">VS06 · v25</div>
+<div class="hud-chip" id="version-chip">VS06 · v26</div>
 <div class="hud-goal" id="goal">Objetivo: construa sua primeira estação</div>
 </header>
 <div id="context-actions" class="hidden">
@@ -42,7 +42,7 @@
 <button id="title-continue" type="button">Continuar</button>
 <button id="title-new" type="button">Novo jogo</button>
 <p class="title-credits">Fernanda, CEO · Sidney, gerente da fábrica · Ravena, segurança e sonecas</p>
-<p class="title-build" id="title-build">VS06 · v25</p>
+<p class="title-build" id="title-build">VS06 · v26</p>
 </div>
 </div>
 <div id="toast" aria-live="polite"></div>
@@ -76,5 +76,5 @@ window.__fcShowLoadError = function (reason) {
 window.__fcLoadTimer = setTimeout(function () { window.__fcShowLoadError("timeout"); }, 15000);
 document.querySelector("#loading-retry").addEventListener("click", function () { location.reload(); });
 </script>
-<script type="module" src="./src/main.js?v=VS06-v25-20270102" onerror="window.__fcShowLoadError && window.__fcShowLoadError('module-error')"></script>
+<script type="module" src="./src/main.js?v=VS06-v26-20270102" onerror="window.__fcShowLoadError && window.__fcShowLoadError('module-error')"></script>
 </body></html>

@@ -1529,6 +1529,11 @@ export class UIManager {
   // da sessão; o jogador recarrega quando quiser (autosave protege).
   showUpdateNotice(onReload) {
     if (document.querySelector("#update-notice")) return;
+    // "Depois" vale para a sessão inteira (v26: o banner não
+    // reaparece a cada updatefound da mesma versão esperando).
+    try {
+      if (sessionStorage.getItem("fernanda-care-update-dismissed")) return;
+    } catch (e) { /* sem sessionStorage: mostra uma vez por chamada */ }
     const bar = document.createElement("div");
     bar.id = "update-notice";
     const text = document.createElement("span");
@@ -1539,7 +1544,10 @@ export class UIManager {
     const dismiss = document.createElement("button");
     dismiss.textContent = "Depois";
     dismiss.className = "dismiss";
-    dismiss.onclick = () => bar.remove();
+    dismiss.onclick = () => {
+      try { sessionStorage.setItem("fernanda-care-update-dismissed", "1"); } catch (e) {}
+      bar.remove();
+    };
     bar.append(text, button, dismiss);
     document.querySelector("#game-root").append(bar);
   }

@@ -1,5 +1,24 @@
 # Development Status
 
+## v26 corretiva — playtest real da v25 (local, NÃO publicada)
+Build `VS06-v26-20270102`. Causa raiz principal: `mergeByMaterial`
+assava a matriz MUNDIAL das peças e recolocava o resultado sob o grupo
+— grupo fora da origem = transformação duplicada (cabeça/pernas da
+Ravena soltas, braços/props de funcionários flutuando, escritório da
+Fernanda e plataformas de depósito/expedição deslocados). Merge agora
+assa relativo à raiz. Além disso: Ravena reconstruída em escala de
+cachorro com offset lateral e descanso na caminha do escritório;
+galpão recuado p/ norte (frente z=-4) para a 1ª fileira de baias não
+nascer dentro da caixa sólida do prédio; cerca perimetral fechada nos
+4 lados com visual = colisão (FENCE); estações com silhueta por tipo,
+entrada/saída e peça móvel animada; funcionários com pernas
+articuladas e postos fora de colliders; UI sem texto vazando/cortando;
+banner de atualização lembrado na sessão. Sem sistema novo, sem mudar
+economia/preços/schema. 118 testes verdes; cena estimada 130
+meshes/48,8k tri (16 estações + equipe completa). Relatório:
+`~/workspace/goals/jogo-fernanda-care/hidden_files/relatorio-v26.md`.
+Correção técnica — NÃO é aprovação visual no iPhone.
+
 ## Consolidação v18–v25 — revisão integrada concluída, pacote pronto
 Build segue `VS06-v25-20270102` (nenhum bug de código encontrado na
 revisão integrada; só testes novos, sem mudança de gameplay).

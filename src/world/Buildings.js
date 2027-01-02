@@ -141,6 +141,36 @@ export class Buildings {
           }
         }
       }
+      // Entrada de material (caixas de componentes a oeste da esteira)
+      // e saída (rampa/chute a leste): fluxo legível sem HUD.
+      B(new T.BoxGeometry(0.5, 0.42, 0.5), m.blue, -1.18, 0.35, 0.65);
+      B(new T.BoxGeometry(0.42, 0.36, 0.42), m.coral, -1.18, 0.74, 0.65);
+      const chute = B(new T.BoxGeometry(0.62, 0.1, 0.8), m.concrete, 1.22, 0.55, 0.65);
+      chute.rotation.z = -0.42;
+      // Poste da lâmpada de status (a lâmpada instanciada senta nele).
+      B(new T.BoxGeometry(0.1, 1.5, 0.1), m.navy, 0.92, 1.32, -0.7);
+      // Detalhes de silhueta por tipo (v26): prensa, funil, pórtico,
+      // painel de calibração — máquina reconhecível, não caixa genérica.
+      if (type === "starter") {
+        B(new T.BoxGeometry(0.16, 1.5, 0.16), m.navy, -0.95, 1.35, -0.45);
+        B(new T.BoxGeometry(0.95, 0.18, 0.5), m.navy, -0.55, 2.12, -0.45);
+      } else if (type === "molding") {
+        const hopper = cyl(0.55, 0.7, m.coral, -0.25, 2.75, -0.45, 10);
+        hopper.scale.set(1, 1, 1);
+        B(new T.BoxGeometry(0.3, 0.35, 0.3), m.dark, -0.25, 2.32, -0.45);
+      } else if (type === "pcb") {
+        B(new T.BoxGeometry(0.14, 1.15, 0.14), m.coral, -1.05, 1.65, 0.65);
+        B(new T.BoxGeometry(0.14, 1.15, 0.14), m.coral, 0.55, 1.65, 0.65);
+        B(new T.BoxGeometry(1.75, 0.16, 0.2), m.coral, -0.25, 2.28, 0.65);
+      } else if (type === "calibration") {
+        B(new T.BoxGeometry(0.1, 0.9, 0.1), m.navy, 0.72, 1.7, -0.1);
+        B(new T.BoxGeometry(0.62, 0.48, 0.08), m.dark, 0.72, 2.3, -0.1);
+        B(new T.BoxGeometry(0.5, 0.36, 0.04), m.teal, 0.72, 2.3, -0.05);
+      } else if (type === "warehouse") {
+        B(new T.BoxGeometry(0.14, 2.3, 0.14), m.orange, -1.15, 1.35, 0.55);
+        B(new T.BoxGeometry(0.14, 2.3, 0.14), m.orange, 0.65, 1.35, 0.55);
+        B(new T.BoxGeometry(1.95, 0.16, 0.16), m.orange, -0.25, 2.52, 0.55);
+      }
       // Contorno sutil do corpo (casca invertida; funde com os demais).
       B(new T.BoxGeometry(1.78, 1.78, 1.58),
         getOutlineMaterial(T) || m.dark, -0.3, 1.42, -0.45);
@@ -183,13 +213,16 @@ export class Buildings {
       new T.CylinderGeometry(0.16, 0.18, 0.18, 10),
       this._lampMaterial || m.teal, n);
     const alerts = make(new T.ConeGeometry(0.42, 0.85, 4), m.red, n);
+    // Peça móvel por estação (prensa/cabeçote/pórtico): sobe-desce ou
+    // desliza produzindo; congela faminta/quebrada (v26).
+    const movers = make(new T.BoxGeometry(0.55, 0.4, 0.55), m.orange, n);
     if (products.setColorAt && T.Color) {
       for (let i = 0; i < n * 3; i++) {
         products.setColorAt(i, new T.Color(i % 2 ? 0xf3c64f : 0xf07c65));
       }
       if (products.instanceColor) products.instanceColor.needsUpdate = true;
     }
-    this._dynamic = { rollers, products, lamps, alerts };
+    this._dynamic = { rollers, products, lamps, alerts, movers };
   }
 
   _setInstance(mesh, index, x, y, z, euler, scale = 1) {
@@ -257,6 +290,21 @@ export class Buildings {
         this._setInstance(dyn.rollers, index * 2 + r,
           gx + (r ? 0.9 : -0.9), 0.53, gz + 0.65,
           { x: phase * 2.8, z: Math.PI / 2 });
+      }
+      // Peça móvel: prensa (starter/molding/calibration) sobe-desce
+      // sobre o corpo; pórtico (pcb) desliza sobre a esteira; armazém
+      // tem garfo parado. Faminta/quebrada congela (phase não anda).
+      if (dyn.movers) {
+        if (station.type === "pcb") {
+          this._setInstance(dyn.movers, index,
+            gx - 0.25 + Math.sin(phase * 2.2) * 0.62, 2.02, gz + 0.65, {});
+        } else if (warehouse) {
+          this._setInstance(dyn.movers, index, gx - 0.25, 2.3, gz + 0.55, {});
+        } else {
+          this._setInstance(dyn.movers, index,
+            gx - 0.35, 2.05 + Math.abs(Math.sin(phase * 3.2)) * 0.34,
+            gz - 0.45, {});
+        }
       }
       // Produtos viajando na esteira.
       for (let i = 0; i < 3; i++) {

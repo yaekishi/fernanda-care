@@ -194,7 +194,7 @@ export class Game {
     if (this.debugPlayerCircle) {
       this.debugPlayerCircle.position.set(this.player.root.position.x, 0, this.player.root.position.z);
     }
-    this.ravena.update(dt, this.player.root.position);
+    this.ravena.update(dt, this.player.root.position, this.player.root.rotation.y);
     this.fernanda.update(dt, this.player.root.position);
     this.environment.update(dt);
     this.effects.update(dt);

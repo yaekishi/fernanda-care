@@ -98,7 +98,7 @@ export function isWarning(building) {
 // Posto de espera de cada manutentor (perto do depósito, fora dos
 // colliders): índice global 0..5 espalha sem sobrepor.
 export function maintainerPost(index) {
-  return { x: -14.5 + (index % 3) * 1.6, z: 6.8 + Math.floor(index / 3) * 1.6 };
+  return { x: -14.5 + (index % 3) * 1.6, z: 6.8 + Math.floor(index / 3) * 4.6 }; // v26: 2ª fileira fora dos pallets (z=8.5)
 }
 
 // Agentes dos manutentores: lógica pura de deslocamento/serviço, sem

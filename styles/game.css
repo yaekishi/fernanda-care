@@ -144,3 +144,20 @@
 .campaign-card p{margin:4px 0;font-weight:900}
 .campaign-card.active{border-color:var(--fc-pink);background:#fff2f8}
 .credits-line{font-weight:800;line-height:1.45}
+
+/* v26 corretiva: texto nunca vaza do botão nem corta à direita.
+   Rótulos quebram linha, filhos flex podem encolher (min-width:0)
+   e o painel rola só na vertical. */
+.fc-btn-label{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#context-actions button{width:100%;text-align:center}
+#context-actions button>*{min-width:0}
+#panel{overflow-x:hidden;overflow-y:auto}
+.panel-action>*{min-width:0;overflow-wrap:anywhere}
+.panel-card,.station-row,.team-row,.mission-row,.contract-card,
+.research-card,.campaign-card,.reputation-card{overflow-wrap:anywhere}
+.station-row>*,.team-row>*,.config-row>*{min-width:0}
+.config-row{flex-wrap:wrap}
+.config-row .station-action{min-width:0;flex:1 1 150px}
+.sub-tab{overflow-wrap:anywhere}
+.hud-goal{overflow-wrap:anywhere}
+#bottom-menu button{overflow-wrap:anywhere;line-height:1.15}

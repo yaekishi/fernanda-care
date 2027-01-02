@@ -2,7 +2,7 @@ export class Factory {
   constructor(T, M, m) { this.T = T; this.M = M; this.m = m; }
   build() {
     const T = this.T, b = new T.Group();
-    b.position.set(7, 0, -7);
+    b.position.set(7, 0, -13.5); // v26: frente em z=-4, baias visíveis no apron
     const addBox = (geo, mat, x, y, z, parent=b) => { const o=new T.Mesh(geo,mat); o.position.set(x,y,z); parent.add(o); return o; };
     // Foundation and large insulated industrial shell
     addBox(new T.BoxGeometry(26,.55,21), this.m.concrete, 0,.28,0);
@@ -44,7 +44,7 @@ export class Factory {
     }
     this.M.add(b);
     // Production line: repeated framed stations with rollers and safety-yellow edges
-    const line=new T.Group(); line.position.set(-5,0,-4);
+    const line=new T.Group(); line.position.set(-5,0,-1.6); // v26: apron entre galpão e baias
     for(let i=0;i<4;i++){
       const x=i*4;
       addBox(new T.BoxGeometry(3.1,2.25,2.8),i%2?this.m.blue:this.m.yellow,x,1.2,0,line);

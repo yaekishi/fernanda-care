@@ -154,6 +154,10 @@ export class Fernanda {
     for (let i = 0; i < 3; i++) {
       add(new T.BoxGeometry(0.55, 0.45, 0.55), i % 2 ? m.yellow : m.coral, 2.9, 0.45 + i * 0.5, -1.5);
     }
+    // Caminha da Ravena (v26): almofada coral no canto sudoeste do
+    // escritório, onde ela descansa quando o Sidney fica parado.
+    add(new T.BoxGeometry(1.7, 0.16, 1.15), m.coral, -2.7, 0.24, 3.0);
+    add(new T.BoxGeometry(1.45, 0.14, 0.9), m.pink, -2.7, 0.36, 3.0);
     add(new T.CylinderGeometry(0.34, 0.42, 0.6, 12), m.teal, -3.0, 0.3, 1.5);
     add(new T.SphereGeometry(0.62, 12, 9), m.grass, -3.0, 1.05, 1.5);
     add(new T.SphereGeometry(0.45, 10, 8), m.grass, -2.65, 1.45, 1.35);

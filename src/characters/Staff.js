@@ -26,9 +26,9 @@ export function buildWorkerRig(T, { color, prop = "toolbox", propColor = 0xd94f4
     parent.add(mesh);
     return mesh;
   };
-  // Pernas + botas + tronco + cabeça + capacete: fundidos em 1 mesh.
-  addPart(new T.BoxGeometry(0.52, 0.78, 0.36), 0x22365c, 0, 0.42, 0);
-  addPart(new T.BoxGeometry(0.56, 0.16, 0.44), 0x263344, 0, 0.08, 0.04);
+  // Tronco + cabeça + capacete fundidos em 1 mesh; pernas articuladas
+  // abaixo (pés no chão, balanço ao andar — v26).
+  addPart(new T.BoxGeometry(0.54, 0.3, 0.38), 0x22365c, 0, 0.92, 0);
   addPart(new T.CapsuleGeometry(0.42, 0.62, 4, 8), color, 0, 1.28, 0);
   addPart(new T.SphereGeometry(0.34, 12, 10), 0xf2b183, 0, 2.02, 0);
   const helmet = addPart(
@@ -62,7 +62,25 @@ export function buildWorkerRig(T, { color, prop = "toolbox", propColor = 0xd94f4
   };
   const armL = mkArm(-1, false);
   const armR = mkArm(1, true);
-  return { root, armL, armR, phase: Math.random() * 6 };
+  // Pernas com pivô no quadril (calça + bota fundidas por perna).
+  const mkLeg = side => {
+    const pivot = new T.Group();
+    pivot.position.set(0.17 * side, 0.92, 0);
+    const leg = new T.Mesh(
+      paintGeometry(T, new T.CapsuleGeometry(0.15, 0.52, 3, 7), 0x22365c), material);
+    leg.position.y = -0.42;
+    pivot.add(leg);
+    const boot = new T.Mesh(
+      paintGeometry(T, new T.BoxGeometry(0.26, 0.14, 0.42), 0x263344), material);
+    boot.position.set(0, -0.85, 0.06);
+    pivot.add(boot);
+    root.add(pivot);
+    mergeByMaterial(T, pivot, { castShadow: false, receiveShadow: false });
+    return pivot;
+  };
+  const legL = mkLeg(-1);
+  const legR = mkLeg(1);
+  return { root, armL, armR, legL, legR, phase: Math.random() * 6 };
 }
 
 export class StaffVisuals {
@@ -110,6 +128,8 @@ export class StaffVisuals {
         const swing = Math.sin(rig.phase) * 0.55;
         rig.armL.rotation.x = swing;
         rig.armR.rotation.x = -swing * 0.7;
+        if (rig.legL) rig.legL.rotation.x = -swing;
+        if (rig.legR) rig.legR.rotation.x = swing;
         rig.root.position.y = Math.abs(Math.sin(rig.phase)) * 0.06;
       } else if (agent.state === "working") {
         rig.phase += dt * 6;
@@ -119,6 +139,8 @@ export class StaffVisuals {
       } else {
         rig.armL.rotation.x *= 0.85;
         rig.armR.rotation.x *= 0.85;
+        if (rig.legL) rig.legL.rotation.x *= 0.85;
+        if (rig.legR) rig.legR.rotation.x *= 0.85;
         rig.root.position.y = 0;
       }
     }

@@ -7,6 +7,19 @@
 export const PLAYER_RADIUS = 0.45;
 export const WORLD_BOUND = 29;
 
+// Cerca perimetral v26: a cerca VISUAL (Props.js) e a colisão usam as
+// MESMAS constantes — retângulo fechado, sem portão e sem abertura
+// invisível (antes só o lado sul tinha cerca; nos outros lados o
+// jogador saía para a rua/void batendo só no limite invisível de 29).
+export const FENCE = { minX: -28, maxX: 28, minZ: -28, maxZ: 24 };
+
+// Árvores fora dos prédios (galpão recuado p/ norte na v26, escritório
+// a oeste): fonte única para visual (Props) e collider de tronco.
+export const TREE_SPOTS = [
+  [-25, -24], [-14, -25], [24, -25], [26, -14], [-26, -14],
+  [-25, 14], [25, 12], [-26, 20], [24, -4], [-24, -3]
+];
+
 // Grade das estações compradas (mesma fórmula de Buildings.sync).
 // VS10: 4 colunas × 4 fileiras = 16 baias no total. Base = 2 fileiras
 // (8 baias, z 2,1/5,45); expansão 1 libera a fileira z 8,8 (+4) e a
@@ -43,11 +56,14 @@ export function aabb(cx, cz, halfWidth, halfDepth, label = "") {
 
 function buildStaticColliders() {
   const list = [];
-  // Galpão (casca 24.5×19 em 7,-7). A fundação/apron frontal fica livre:
-  // é onde as estações compradas e o spawn ficam.
-  list.push(aabb(7, -7, 12.25, 9.5, "galpao"));
-  // Linha de produção fixa decorativa (4 módulos em -5,-4).
-  list.push(aabb(1, -4, 7.55, 1.4, "linha-fixa"));
+  // Galpão (casca 24.5×19 em 7,-13.5; v26 recuado p/ norte: a frente
+  // fica em z=-4 e a 1ª fileira de baias, z=2.1, NÃO nasce mais dentro
+  // da caixa sólida do prédio — era por isso que as estações compradas
+  // ficavam invisíveis). Apron frontal livre p/ estações e spawn.
+  list.push(aabb(7, -13.5, 12.25, 9.5, "galpao"));
+  // Linha de produção fixa decorativa (4 módulos, centro 1,-1.6,
+  // entre a frente do galpão e a 1ª fileira de baias, com corredor).
+  list.push(aabb(1, -1.6, 7.55, 1.4, "linha-fixa"));
   // Bancada + armário de ferramentas.
   list.push(aabb(-13, -1.4, 1.6, 1.65, "bancada"));
   // Depósito (oeste) e expedição (leste) do C2 — espelham StockPoints.js;
@@ -69,16 +85,25 @@ function buildStaticColliders() {
   }
   // Cones de segurança (v24: z 15,4, ao sul da última fileira de baias).
   for (let i = 0; i < 8; i++) list.push(aabb(-20 + i * 3, 15.4, 0.42, 0.42, "cone"));
-  // Troncos das árvores.
-  for (let i = 0; i < 10; i++) {
-    list.push(aabb(-27 + (i % 5) * 13.5, -23 + Math.floor(i / 5) * 12, 0.45, 0.45, "arvore"));
+  // Troncos das árvores (posições de TREE_SPOTS, fora dos prédios).
+  for (const [x, z] of TREE_SPOTS) {
+    list.push(aabb(x, z, 0.45, 0.45, "arvore"));
   }
   // Carros estacionados.
   for (let i = 0; i < 3; i++) list.push(aabb(15 + i * 4.2, 20, 1.1, 1.9, "carro"));
   // Postes de luz.
   for (const x of [-24, -8, 8, 24]) list.push(aabb(x, 19, 0.2, 0.2, "poste"));
-  // Cerca do fundo (sem portão visual; a rua fica fora da área jogável).
-  list.push(aabb(0, 24, 28.2, 0.15, "cerca"));
+  // Cerca perimetral fechada (4 lados, espelha o visual de Props.js a
+  // partir de FENCE): sem portão, sem abertura invisível, sem parede
+  // invisível — onde há cerca desenhada, há colisão, e vice-versa.
+  const fenceMidX = (FENCE.minX + FENCE.maxX) / 2;
+  const fenceMidZ = (FENCE.minZ + FENCE.maxZ) / 2;
+  const fenceHalfX = (FENCE.maxX - FENCE.minX) / 2;
+  const fenceHalfZ = (FENCE.maxZ - FENCE.minZ) / 2;
+  list.push(aabb(fenceMidX, FENCE.maxZ, fenceHalfX, 0.15, "cerca-sul"));
+  list.push(aabb(fenceMidX, FENCE.minZ, fenceHalfX, 0.15, "cerca-norte"));
+  list.push(aabb(FENCE.minX, fenceMidZ, 0.15, fenceHalfZ, "cerca-oeste"));
+  list.push(aabb(FENCE.maxX, fenceMidZ, 0.15, fenceHalfZ, "cerca-leste"));
   return list;
 }
 
@@ -165,11 +190,14 @@ export function resolveOverlap(pos, radius, colliders, bound = WORLD_BOUND) {
   for (let i = 0; i < 16; i++) {
     const box = colliders.find(b => circleHitsAABB(pos.x, pos.z, radius, b));
     if (!box) break;
+    // +0,01 de folga: sair exatamente no raio religa a colisão por
+    // erro de ponto flutuante (canto do prédio prendendo deslizando).
+    const r = radius + 0.01;
     const exits = [
-      { axis: "x", value: box.minX - radius, dist: pos.x - (box.minX - radius) },
-      { axis: "x", value: box.maxX + radius, dist: (box.maxX + radius) - pos.x },
-      { axis: "z", value: box.minZ - radius, dist: pos.z - (box.minZ - radius) },
-      { axis: "z", value: box.maxZ + radius, dist: (box.maxZ + radius) - pos.z }
+      { axis: "x", value: box.minX - r, dist: pos.x - (box.minX - r) },
+      { axis: "x", value: box.maxX + r, dist: (box.maxX + r) - pos.x },
+      { axis: "z", value: box.minZ - r, dist: pos.z - (box.minZ - r) },
+      { axis: "z", value: box.maxZ + r, dist: (box.maxZ + r) - pos.z }
     ].sort((a, b) => a.dist - b.dist);
     pos[exits[0].axis] = exits[0].value;
     clampBound(pos, bound);

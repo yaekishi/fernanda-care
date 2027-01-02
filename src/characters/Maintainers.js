@@ -57,7 +57,9 @@ export class MaintainerVisuals {
         rig.phase += dt * 9;
         const swing = Math.sin(rig.phase) * 0.55;
         rig.armL.rotation.x = swing;
-        rig.armR.rotation.x = -swing * 0.7; // mão da caixa balança menos
+        rig.armR.rotation.x = -swing * 0.7;
+        if (rig.legL) rig.legL.rotation.x = -swing;
+        if (rig.legR) rig.legR.rotation.x = swing; // mão da caixa balança menos
         rig.root.position.y = Math.abs(Math.sin(rig.phase)) * 0.06;
       } else if (agent.state === "repairing") {
         rig.phase += dt * 7;
@@ -68,6 +70,8 @@ export class MaintainerVisuals {
       } else {
         rig.armL.rotation.x *= 0.85;
         rig.armR.rotation.x *= 0.85;
+        if (rig.legL) rig.legL.rotation.x *= 0.85;
+        if (rig.legR) rig.legR.rotation.x *= 0.85;
         rig.root.position.y = 0;
       }
     }

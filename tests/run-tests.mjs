@@ -89,8 +89,8 @@ const uiStub = { refresh() {} };
 
 // ---------- identidade / BUILD_ID ----------
 test("BUILD_ID formato e label", () => {
-  assert.match(BUILD_ID, /^VS06-v25-\d{8}$/);
-  assert.equal(BUILD_LABEL, "VS06 · v25");
+  assert.match(BUILD_ID, /^VS06-v26-\d{8}$/);
+  assert.equal(BUILD_LABEL, "VS06 · v26");
   assert.equal(GAME.buildId, BUILD_ID);
   assert.equal(GAME.version, undefined);
 });
@@ -99,7 +99,7 @@ test("index.html e sw.js derivam do BUILD_ID", () => {
   const index = readFileSync(join(root, "index.html"), "utf8");
   const sw = readFileSync(join(root, "sw.js"), "utf8");
   assert.ok(index.includes(`?v=${BUILD_ID}`), "assets com ?v=BUILD_ID");
-  assert.ok(!index.includes("v24") && !index.includes("v23") && !index.includes("v22") && !index.includes("v21") && !index.includes("v20") && !index.includes("VS05"), "sem strings velhas no index");
+  assert.ok(!index.includes("v25") && !index.includes("v24") && !index.includes("v23") && !index.includes("v22") && !index.includes("v21") && !index.includes("v20") && !index.includes("VS05"), "sem strings velhas no index");
   assert.ok(index.includes('id="components"') && index.includes('id="finished"'), "chips de estoque no HUD");
   assert.ok(index.includes('id="ctx-buy"') && index.includes('id="ctx-deliver"') && index.includes('id="ctx-sell"'), "botões contextuais depósito/expedição");
   assert.ok(index.includes('id="ctx-fernanda"') && index.includes('id="fernanda-bubble"'), "interação/balão da Fernanda");
@@ -944,12 +944,13 @@ test("diagonal normalizada, analógico preservado", () => {
   assert.ok(Math.abs(a.len - 0.5) < 1e-9);
 });
 
-test("parede do galpão bloqueia e desliza", () => {
+test("parede do galpão/linha bloqueia e desliza (v26 galpão recuado)", () => {
   const world = new CollisionWorld();
-  // Sul do galpão (parede em z=2.5), andando para o norte (-z) e leste (+x)
-  const pos = { x: 0, z: 5.6 };
+  // Apron sul da linha fixa (borda z=-0.2; galpão atrás, frente z=-4),
+  // andando para o norte (-z) e leste (+x): para na linha e desliza.
+  const pos = { x: 0, z: 0.9 };
   for (let i = 0; i < 120; i++) world.move(pos, 0.05, -0.05);
-  assert.ok(pos.z >= 2.5 + PLAYER_RADIUS - 1e-6, `z parou na parede: ${pos.z}`);
+  assert.ok(pos.z >= -0.2 + PLAYER_RADIUS - 1e-6, `z parou na parede: ${pos.z}`);
   assert.ok(pos.x > 3, `deslizou para leste: x=${pos.x}`);
   assert.equal(collides(pos.x, pos.z, PLAYER_RADIUS, world.all), false);
 });
@@ -1026,7 +1027,7 @@ test("limite do mundo mantido e velocidade diagonal = velocidade reta", () => {
 
 test("colliders estáticos cobrem os props principais", () => {
   const labels = new Set(STATIC_COLLIDERS.map(c => c.label));
-  for (const label of ["galpao", "linha-fixa", "bancada", "deposito", "expedicao", "pallet", "tambor", "cone", "arvore", "carro", "poste", "cerca"]) {
+  for (const label of ["galpao", "linha-fixa", "bancada", "deposito", "expedicao", "pallet", "tambor", "cone", "arvore", "carro", "poste", "cerca-sul", "cerca-norte", "cerca-oeste", "cerca-leste"]) {
     assert.ok(labels.has(label), `falta collider ${label}`);
   }
 });
@@ -1050,9 +1051,10 @@ test("Player usa colisão, spawn seguro e diagonal normalizada", async () => {
   player.build(world.findSpawn());
   assert.deepEqual(
     { x: player.root.position.x, z: player.root.position.z }, { x: 0, z: 5.6 });
-  // 2s para o norte: para na parede do galpão/estações, não atravessa
+  // 2s para o norte: para na linha fixa do apron (v26), não atravessa
   for (let i = 0; i < 120; i++) player.update(1 / 60, { x: 0, y: -1 });
-  assert.ok(player.root.position.z >= 2.95 - 1e-6, `z=${player.root.position.z}`);
+  assert.ok(player.root.position.z >= 0.25 - 1e-6 && player.root.position.z < 1,
+    `z=${player.root.position.z}`);
   assert.equal(collides(player.root.position.x, player.root.position.z, PLAYER_RADIUS, world.all), false);
   // diagonal 1s em área livre percorre ~6 unidades
   player.root.position.set(-20, 0, 16);
@@ -1195,7 +1197,7 @@ test("v21 andar do Sidney e trote/cauda da Ravena animam", async () => {
     maxWag = Math.max(maxWag, Math.abs(ravena.parts.tail.rotation.y));
   }
   assert.ok(maxWag > 0.3, `cauda abana: ${maxWag.toFixed(2)} rad`);
-  assert.ok(ravena.root.position.x > -3, "Ravena segue o jogador");
+  assert.ok(ravena.root.position.x > -2.2, "Ravena segue o jogador");
 });
 
 test("v21 partículas de feedback nascem e expiram", async () => {
@@ -2050,7 +2052,7 @@ test("v23 UI: quadro de contratos, equipe logística, config, botão na expediç
     "CSS VS09");
 });
 
-test("v23 rigs de equipe fundidos: 3 meshes por funcionário", async () => {
+test("v26 rigs de equipe: 5 meshes por funcionário (corpo+2 braços+2 pernas)", async () => {
   const { fakeTHREE, countScene } = await import("./scene-estimate.mjs");
   const { makeMaterials } = await import("../src/rendering/Materials.js");
   const { StaffVisuals } = await import("../src/characters/Staff.js");
@@ -2068,7 +2070,7 @@ test("v23 rigs de equipe fundidos: 3 meshes por funcionário", async () => {
      "programming", "programming"].map((specialty, i) =>
       ({ id: `m${i}`, specialty })));
   const count = countScene(scene);
-  assert.equal(count.meshes, 8 * 3, `8 funcionários × 3 meshes = ${count.meshes}`);
+  assert.equal(count.meshes, 8 * 5, `8 funcionários × 5 meshes = ${count.meshes}`);
 });
 
 test("v23 reset limpa contratos, staff, config e gameTime", () => {
@@ -3109,7 +3111,7 @@ test("v25 UI: tela inicial, boas-vindas, indicador, créditos, reputação/campa
   }
   assert.ok(index.includes("Fernanda Care"), "título do jogo");
   assert.ok(index.includes("Ravena"), "créditos com a Ravena");
-  assert.ok(!index.includes("v24"), "sem string de versão velha");
+  assert.ok(!index.includes("v25") && !index.includes("v24"), "sem string de versão velha");
   const ui = readFileSync(join(root, "src/ui/UIManager.js"), "utf8");
   assert.ok(ui.includes("renderReputationSection"), "seção reputação/campanhas");
   assert.ok(ui.includes("campaignBreakEvenBaseRevenue"), "break-even exibido");
@@ -3412,6 +3414,117 @@ test("consolidação: jornada ponta a ponta novo jogo → equipe/contrato/P&D, r
   assert.ok(milestones.research, "P&D comprado");
   assert.ok(milestones.reputation, "reputação subiu");
   assert.ok(save.state.ordersDelivered >= 10, "progressão real de pedidos");
+});
+
+
+// ---------- v26 corretiva (playtest): hierarquia/escala/cerca/estações ----------
+test("v26 merge assa RELATIVO à raiz (sem transformação duplicada)", async () => {
+  const { mergeByMaterial } = await import("../src/rendering/mergeStatic.js");
+  const { fakeTHREE } = await import("./scene-estimate.mjs");
+  const T = fakeTHREE();
+  // Matrix4 só de translação, suficiente para provar a relatividade.
+  T.Matrix4 = class {
+    constructor(tx = 0, ty = 0, tz = 0) { this.tx = tx; this.ty = ty; this.tz = tz; }
+    copy(m) { this.tx = m.tx; this.ty = m.ty; this.tz = m.tz; return this; }
+    invert() { this.tx = -this.tx; this.ty = -this.ty; this.tz = -this.tz; return this; }
+    multiplyMatrices(a, b) {
+      this.tx = a.tx + b.tx; this.ty = a.ty + b.ty; this.tz = a.tz + b.tz;
+      return this;
+    }
+  };
+  const root = new T.Group();
+  root.matrixWorld = new T.Matrix4(-17.5, 0, -8.6); // escritório deslocado
+  const applied = [];
+  const mesh = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({}));
+  mesh.matrixWorld = new T.Matrix4(-17.5, 1.02, -7.5); // mesa (mundo)
+  const origClone = mesh.geometry.clone.bind(mesh.geometry);
+  mesh.geometry.toNonIndexed = () => {
+    const g = origClone();
+    g.applyMatrix4 = m => { applied.push(m); return g; };
+    return g;
+  };
+  root.add(mesh);
+  mergeByMaterial(T, root, {});
+  assert.equal(applied.length, 1);
+  assert.ok(Math.abs(applied[0].tx) < 1e-9, `x local 0, não duplicado: ${applied[0].tx}`);
+  assert.ok(Math.abs(applied[0].ty - 1.02) < 1e-9, "y local da mesa");
+  assert.ok(Math.abs(applied[0].tz - 1.1) < 1e-9, `z local 1.1, não -16.1: ${applied[0].tz}`);
+});
+
+test("v26 Ravena: escala de cachorro, partes no grupo, offset lateral e descanso", async () => {
+  const { fakeTHREE } = await import("./scene-estimate.mjs");
+  const { Ravena, RAVENA_SIZE, RAVENA_BED } = await import("../src/characters/Ravena.js");
+  const T = fakeTHREE();
+  const scene = new T.Group();
+  const ravena = new Ravena(T, { scene, add: o => scene.add(o) });
+  ravena.build();
+  assert.ok(RAVENA_SIZE.height < 1.1 && RAVENA_SIZE.length < 1.7,
+    "menor que o Sidney (~2,6 de altura)");
+  // Todas as partes dentro do grupo raiz e perto da origem local.
+  assert.equal(ravena.parts.head.parent, ravena.root);
+  assert.ok(Math.abs(ravena.parts.head.position.z) < 0.8, "cabeça junto ao corpo");
+  for (const leg of ravena.parts.legs) {
+    assert.equal(leg.parent, ravena.root);
+    assert.ok(Math.abs(leg.position.x) < 0.4 && leg.position.y < 0.5,
+      "patas sob o corpo, pés no chão");
+  }
+  assert.equal(ravena.parts.tail.parent, ravena.root);
+  // Offset lateral: alvo ao lado do Sidney, não no centro.
+  const target = ravena.followTarget({ x: 0, z: 5 }, 0);
+  assert.ok(Math.abs(target.x) > 1.2, `alvo lateral x=${target.x}`);
+  // Sidney parado 20s → vai para a caminha do escritório e deita.
+  ravena.root.position.set(RAVENA_BED.x, 0, RAVENA_BED.z);
+  for (let i = 0; i < 60 * 32; i++) ravena.update(1 / 60, { x: 0, z: 5 }, 0); // idle 18s + deslocamento
+  assert.ok(ravena.resting, "descansando no escritório com Sidney parado");
+  assert.ok(ravena.root.position.y < 0, "corpo baixo deitada");
+});
+
+test("v26 cerca perimetral: colisão nos 4 lados, sem sair do pátio", () => {
+  const { FENCE } = { FENCE: null };
+  const world = new CollisionWorld();
+  const tries = [
+    { from: { x: 0, z: 20 }, d: [0, 30], check: p => p.z < 24 },
+    { from: { x: 0, z: -20 }, d: [0, -30], check: p => p.z > -28 },
+    { from: { x: -24, z: 0 }, d: [-30, 0], check: p => p.x > -28 },
+    { from: { x: 24, z: 0 }, d: [30, 0], check: p => p.x < 28 }
+  ];
+  for (const t of tries) {
+    const pos = { ...t.from };
+    for (let i = 0; i < 120; i++) world.move(pos, t.d[0] / 120, t.d[1] / 120, PLAYER_RADIUS);
+    assert.ok(t.check(pos), `cerca bloqueia: ${JSON.stringify(pos)}`);
+  }
+  // Caminho até a Fernanda (frente sul do escritório) livre.
+  assert.ok(!collides(-17.5, -5.2, PLAYER_RADIUS, world.all),
+    "chega na frente do escritório sem parede invisível");
+  assert.ok(isNearFernanda({ x: -17.5, z: -5.2 }), "raio de interação alcança");
+});
+
+test("v26 estações nas baias fora do galpão, com peça móvel animada", async () => {
+  const { fakeTHREE, countScene } = await import("./scene-estimate.mjs");
+  const { makeMaterials } = await import("../src/rendering/Materials.js");
+  const { Buildings } = await import("../src/world/Buildings.js");
+  const T = fakeTHREE();
+  const scene = new T.Group();
+  const buildings = new Buildings(T, { scene, add: o => scene.add(o) }, makeMaterials(T));
+  const types = ["starter", "molding", "pcb", "calibration", "warehouse"];
+  buildings.sync(types.map((type, i) => ({ id: `s${i}`, type })), 0);
+  const galpao = STATIC_COLLIDERS.find(c => c.label === "galpao");
+  for (const st of buildings.stations) {
+    assert.ok(st.z > galpao.maxZ + 1,
+      `estação ${st.type} fora do galpão (z=${st.z} > ${galpao.maxZ})`);
+  }
+  assert.ok(buildings._dynamic?.movers, "peça móvel instanciada existe");
+  assert.ok(countScene(scene).meshes > 0);
+});
+
+test("v26 UI: rótulos quebram linha e banner de atualização não reaparece", () => {
+  const css = readFileSync(join(root, "styles/game.css"), "utf8");
+  assert.ok(css.includes(".fc-btn-label{white-space:normal"),
+    "rótulo de botão quebra linha (não vaza dos lados)");
+  assert.ok(css.includes("#panel{overflow-x:hidden"), "painel sem corte à direita");
+  const ui = readFileSync(join(root, "src/ui/UIManager.js"), "utf8");
+  assert.ok(ui.includes("fernanda-care-update-dismissed"),
+    "dismiss do banner lembrado na sessão");
 });
 
 await Promise.all(pending);
