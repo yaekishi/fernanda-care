@@ -162,5 +162,8 @@
 .hud-goal{overflow-wrap:anywhere}
 #bottom-menu button{overflow-wrap:anywhere;line-height:1.15}
 
-#demo-banner{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 64px);z-index:44;display:flex;gap:10px;align-items:center;background:var(--fc-navy);color:#fff;border:3px solid var(--fc-yellow);border-radius:18px;padding:8px 12px;font-weight:800;font-size:13px;box-shadow:0 4px 0 var(--fc-shadow);max-width:94vw;text-align:center}
+/* v32: banner demo é camada de HUD (acima de hud/menu, ABAIXO do
+   painel z20) — com z44 ele cobria o título do painel Fábrica aberto.
+   Painel sempre acima; banner segue visível na demo sem painel. */
+#demo-banner{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 64px);z-index:19;display:flex;gap:10px;align-items:center;background:var(--fc-navy);color:#fff;border:3px solid var(--fc-yellow);border-radius:18px;padding:8px 12px;font-weight:800;font-size:13px;box-shadow:0 4px 0 var(--fc-shadow);max-width:94vw;text-align:center}
 #demo-banner button{padding:8px 13px;border-radius:12px;background:var(--fc-yellow);color:var(--fc-ink);font-weight:900;white-space:nowrap}

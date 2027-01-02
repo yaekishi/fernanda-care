@@ -89,8 +89,8 @@ const uiStub = { refresh() {} };
 
 // ---------- identidade / BUILD_ID ----------
 test("BUILD_ID formato e label", () => {
-  assert.match(BUILD_ID, /^VS06-v31-\d{8}$/);
-  assert.equal(BUILD_LABEL, "VS06 · v31");
+  assert.match(BUILD_ID, /^VS06-v32-\d{8}$/);
+  assert.equal(BUILD_LABEL, "VS06 · v32");
   assert.equal(GAME.buildId, BUILD_ID);
   assert.equal(GAME.version, undefined);
 });
@@ -99,7 +99,7 @@ test("index.html e sw.js derivam do BUILD_ID", () => {
   const index = readFileSync(join(root, "index.html"), "utf8");
   const sw = readFileSync(join(root, "sw.js"), "utf8");
   assert.ok(index.includes(`?v=${BUILD_ID}`), "assets com ?v=BUILD_ID");
-  assert.ok(!index.includes("v30") && !index.includes("v25") && !index.includes("v24") && !index.includes("v23") && !index.includes("v22") && !index.includes("v21") && !index.includes("v20") && !index.includes("VS05"), "sem strings velhas no index");
+  assert.ok(!index.includes("v31") && !index.includes("v30") && !index.includes("v25") && !index.includes("v24") && !index.includes("v23") && !index.includes("v22") && !index.includes("v21") && !index.includes("v20") && !index.includes("VS05"), "sem strings velhas no index");
   assert.ok(index.includes('id="components"') && index.includes('id="finished"'), "chips de estoque no HUD");
   assert.ok(index.includes('id="ctx-buy"') && index.includes('id="ctx-deliver"') && index.includes('id="ctx-sell"'), "botões contextuais depósito/expedição");
   assert.ok(index.includes('id="ctx-fernanda"') && index.includes('id="fernanda-bubble"'), "interação/balão da Fernanda");
@@ -3106,7 +3106,7 @@ test("v25 UI: tela inicial, boas-vindas, indicador, créditos, reputação/campa
   }
   assert.ok(index.includes("Fernanda Care"), "título do jogo");
   assert.ok(index.includes("Ravena"), "créditos com a Ravena");
-  assert.ok(!index.includes("v30") && !index.includes("v25") && !index.includes("v24"), "sem string de versão velha");
+  assert.ok(!index.includes("v31") && !index.includes("v30") && !index.includes("v25") && !index.includes("v24"), "sem string de versão velha");
   const ui = readFileSync(join(root, "src/ui/UIManager.js"), "utf8");
   assert.ok(ui.includes("renderReputationSection"), "seção reputação/campanhas");
   assert.ok(ui.includes("campaignBreakEvenBaseRevenue"), "break-even exibido");
@@ -4228,7 +4228,12 @@ test("v31 A rotas A*: spawn→estações/depósito/expedição/Fernanda/pátio s
       `manutentor ${i} alcança estação para reparo`);
   }
   // Corredores principais transitáveis em linha reta (sul e norte).
-  for (let x = -20; x <= 12; x += 2) {
+  // v32: x=-20/z=14,35 é a folha de vidro aberta da porta de
+  // pedestres (obstáculo visual real, ganhou collider) — a passagem
+  // do corredor é a leste da folha (x=-19,4) ou ao norte da ponta.
+  assert.ok(!collides(-19.4, 14.35, PLAYER_RADIUS, world.all),
+    "corredor sul livre a leste da folha da porta");
+  for (let x = -18; x <= 12; x += 2) {
     assert.ok(!collides(x, 14.35, PLAYER_RADIUS, world.all),
       `corredor sul livre em x=${x}`);
     assert.ok(!collides(x, -5.15, PLAYER_RADIUS, world.all) ||
@@ -4576,6 +4581,116 @@ test("v31 cena estimada: galpão + personagens premium dentro do guardrail", asy
     `meshes ${total.meshes} < ${SCENE_GUARDRAILS.maxDrawCalls}`);
   assert.ok(total.triangles < SCENE_GUARDRAILS.maxTriangles,
     `triângulos ${total.triangles} < ${SCENE_GUARDRAILS.maxTriangles}`);
+});
+
+// ---------- v32 corretiva: clip na parede + banner demo sobre painel ----------
+test("v32 P0 paredes: corpo visual (0,68) nunca atravessa a geometria", async () => {
+  const { PLAYER_VISUAL_RADIUS, WALL_CLEARANCE } =
+    await import("../src/world/Collision.js");
+  assert.ok(PLAYER_VISUAL_RADIUS > PLAYER_RADIUS,
+    "rig premium maior que o raio de colisão (causa raiz v31)");
+  assert.ok(Math.abs(WALL_CLEARANCE -
+    (PLAYER_VISUAL_RADIUS - PLAYER_RADIUS)) < 1e-9);
+  const world = new CollisionWorld();
+  // Caixas VISUAIS abaixo da cabeça (Factory.js/Fernanda.js/Props.js):
+  // painel + pilastra + rodapé + faixa/vidro. O centro nunca pode
+  // chegar a menos de PLAYER_VISUAL_RADIUS delas, em nenhum frame.
+  const VIS = [
+    ["galpao-oeste", -22.275, -21.67, -13.25, 15.75],
+    ["galpao-leste", 13.67, 14.275, -13.25, 15.75],
+    ["galpao-norte", -22.25, 14.25, -13.275, -12.67],
+    ["galpao-sul", -22, 14, 15.305, 15.855],
+    ["esc-oeste", -21.3, -20.98, -10.85, -5.95],
+    ["esc-leste", -14.08, -13.7, -10.85, -5.95],
+    ["esc-fundo", -21.3, -13.7, -10.8, -10.38],
+    ["esc-divisoria-oeste", -21.3, -18.4, -6.11, -5.89],
+    ["esc-divisoria-leste", -16.6, -13.7, -6.11, -5.89],
+    ["cerca-sul", -28, 28, 23.9, 24.1],
+    ["cerca-oeste", -28.1, -27.9, -28, 24]
+  ];
+  const distTo = (p, b) => Math.hypot(
+    Math.max(b[1] - p.x, 0, p.x - b[2]),
+    Math.max(b[3] - p.z, 0, p.z - b[4]));
+  // Frontal, lateral (deslize encostado) e diagonal, dentro e fora,
+  // cantos inclusive — especialmente a parede oeste do playtest.
+  const cases = [
+    ["oeste frontal", { x: -19, z: 0 }, [-0.05, 0]],
+    ["oeste diagonal NO", { x: -19, z: 2 }, [-0.035, -0.035]],
+    ["oeste diagonal SO", { x: -20.5, z: -2 }, [-0.035, 0.035]],
+    ["oeste por fora", { x: -25, z: 0 }, [0.05, 0]],
+    ["norte frontal", { x: -8, z: -9 }, [0, -0.05]],
+    ["norte diagonal NE", { x: -8, z: -9 }, [0.035, -0.035]],
+    ["norte por fora", { x: -8, z: -16 }, [0, 0.05]],
+    ["leste frontal", { x: 11, z: 0 }, [0.05, 0]],
+    ["leste diagonal SE", { x: 11, z: -2 }, [0.035, 0.035]],
+    ["sul por dentro", { x: -8, z: 12 }, [0, 0.05]],
+    ["sul fachada", { x: -8, z: 18 }, [0, -0.05]],
+    ["sul fachada diagonal", { x: -9, z: 18 }, [0.035, -0.035]],
+    ["escritorio oeste", { x: -19, z: -8.4 }, [-0.05, 0]],
+    ["escritorio leste", { x: -16, z: -8.4 }, [0.05, 0]],
+    ["escritorio fundo", { x: -20, z: -7 }, [0, -0.05]],
+    ["divisoria sul->norte", { x: -20, z: -4 }, [0, -0.05]],
+    ["divisoria norte->sul", { x: -20, z: -7.5 }, [0, 0.05]],
+    ["canto NO escritorio", { x: -19, z: -10 }, [-0.035, -0.035]],
+    ["canto SO galpao", { x: -19, z: 12 }, [-0.035, 0.035]],
+    ["cerca sul", { x: -24, z: 21 }, [0, 0.05]],
+    ["cerca oeste", { x: -25, z: 20 }, [-0.05, 0]]
+  ];
+  for (const [name, start, d] of cases) {
+    const pos = { ...start };
+    for (let i = 0; i < 300; i++) {
+      world.move(pos, d[0], d[1]);
+      for (const box of VIS) {
+        // Sul do galpão tem vãos de porta: caixa visual contínua só
+        // vale fora dos vãos (casos sul usam x de segmento sólido).
+        assert.ok(distTo(pos, box) >= PLAYER_VISUAL_RADIUS - 0.011,
+          `${name}: clip em ${box[0]} pos=${pos.x.toFixed(2)},${pos.z.toFixed(2)} dist=${distTo(pos, box).toFixed(3)}`);
+      }
+    }
+  }
+  // Portas continuam transitáveis pelo centro (guias/batentes/folha
+  // novos não fecham o vão) e o spawn segue livre.
+  const { HALL, HALL_DOORS, SPAWN_POINT } =
+    await import("../src/world/Collision.js");
+  for (const door of HALL_DOORS) {
+    const pos = { x: door.x, z: HALL.maxZ + 2.2 };
+    for (let i = 0; i < 100; i++) world.move(pos, 0, -0.05);
+    assert.ok(pos.z < HALL.maxZ - 1, `porta ${door.id} transitável`);
+  }
+  assert.equal(collides(SPAWN_POINT.x, SPAWN_POINT.z, PLAYER_RADIUS,
+    world.all), false, "spawn livre");
+  // Colliders de parede existem para todos os lados (galpão+escritório).
+  const labels = new Set(STATIC_COLLIDERS.map(c2 => c2.label));
+  for (const label of ["galpao-norte", "galpao-oeste", "galpao-leste",
+    "escritorio-fundo", "escritorio-oeste", "escritorio-leste",
+    "escritorio-divisoria-oeste", "escritorio-divisoria-leste",
+    "porta-guia", "porta-batente", "porta-folha"]) {
+    assert.ok(labels.has(label), `collider ${label}`);
+  }
+});
+
+test("v32 P1 banner demo abaixo do painel (retrato e paisagem)", () => {
+  const css = readFileSync(join(root, "styles/game.css"), "utf8");
+  const mobile = readFileSync(join(root, "styles/mobile.css"), "utf8");
+  const zOf = (src, sel) =>
+    Number(src.match(new RegExp(`#${sel}\\{[^}]*z-index:(\\d+)`))[1]);
+  const panel = zOf(css, "panel");
+  const demo = zOf(css, "demo-banner");
+  const hud = zOf(css, "hud");
+  const bottom = zOf(css, "bottom-menu");
+  const toast = zOf(css, "toast");
+  assert.ok(panel > demo,
+    `painel ${panel} acima do banner demo ${demo} (título legível)`);
+  assert.ok(demo > hud && demo > bottom,
+    `banner demo ${demo} visível acima de hud/menu`);
+  assert.ok(toast > panel, "toast segue acima do painel");
+  // Paisagem não re-ergue o banner sobre o painel.
+  assert.ok(!/#demo-banner\{[^}]*z-index/.test(mobile),
+    "mobile.css sem z-index próprio do banner demo");
+  // Banner continua existindo/visível na demo (não foi escondido).
+  assert.ok(css.includes("#demo-banner{") &&
+    !/#demo-banner\{[^}]*display:none/.test(css),
+    "banner demo visível, só mudou de camada");
 });
 
 await Promise.all(pending);

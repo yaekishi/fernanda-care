@@ -4,7 +4,7 @@
 // Atualização controlada: o novo SW espera (sem skipWaiting no install);
 // a página avisa o jogador e só ativa após ele tocar "Recarregar"
 // (postMessage SKIP_WAITING), sem trocar recursos no meio da sessão.
-const BUILD_ID = "VS06-v31-20270102";
+const BUILD_ID = "VS06-v32-20270102";
 const CACHE = "fernanda-care-" + BUILD_ID;
 const SHELL = ["./", "./index.html", "./styles/base.css", "./styles/game.css", "./styles/mobile.css"];
 

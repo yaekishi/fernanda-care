@@ -7,6 +7,18 @@
 // v27: raio = largura visual do Sidney (tronco/braços ~0,56); com 0,45
 // metade do corpo clipava dentro da parede ao encostar.
 export const PLAYER_RADIUS = 0.56;
+// v32: o rig premium (v31) é maior que o raio de colisão — aba frontal
+// do capacete alcança 0,67 à frente do centro, cabelo/nuca 0,64 atrás
+// e ombros/mãos ~0,62 dos lados (SIDNEY_BOUNDS largura 1,24). Com o
+// centro parando a PLAYER_RADIUS da face do collider, o corpo penetrava
+// ~0,11 na parede (playtest v31: clip na parede oeste). A correção NÃO
+// aumenta PLAYER_RADIUS (corredores/A*/portas dependem dele): os
+// colliders de PAREDE (galpão/escritório/cerca) cobrem as saliências
+// visuais (pilastras, rodapé, faixa, vidro) + WALL_CLEARANCE, de modo
+// que o centro para a PLAYER_VISUAL_RADIUS da geometria desenhada e o
+// corpo encosta sem atravessar.
+export const PLAYER_VISUAL_RADIUS = 0.68;
+export const WALL_CLEARANCE = PLAYER_VISUAL_RADIUS - PLAYER_RADIUS; // 0,12
 export const WORLD_BOUND = 29;
 
 // Cerca perimetral v26: a cerca VISUAL (Props.js) e a colisão usam as
@@ -119,25 +131,64 @@ export function aabb(cx, cz, halfWidth, halfDepth, label = "") {
   };
 }
 
+// AABB a partir dos limites (colliders de parede v32 são assimétricos:
+// cobrem saliência visual de um lado e folga do corpo do outro).
+function boundsAabb(minX, maxX, minZ, maxZ, label) {
+  return aabb((minX + maxX) / 2, (minZ + maxZ) / 2,
+    (maxX - minX) / 2, (maxZ - minZ) / 2, label);
+}
+
 function buildStaticColliders() {
   const list = [];
   // v31: paredes do galpão como segmentos reais (não mais a caixa
   // sólida do prédio decorativo). Norte/oeste/leste sólidos; sul com
   // os vãos das portas de HALL_DOORS (visual = colisão, sem parede
   // invisível nem abertura invisível).
-  const t = HALL.wallThickness / 2;
-  const midX = (HALL.minX + HALL.maxX) / 2;
-  const midZ = (HALL.minZ + HALL.maxZ) / 2;
-  const halfX = (HALL.maxX - HALL.minX) / 2;
-  const halfZ = (HALL.maxZ - HALL.minZ) / 2;
-  list.push(aabb(midX, HALL.minZ, halfX, t, "galpao-norte"));
-  list.push(aabb(HALL.minX, midZ, t, halfZ, "galpao-oeste"));
-  list.push(aabb(HALL.maxX, midZ, t, halfZ, "galpao-leste"));
+  // v32: cada collider de parede = extensão VISUAL completa da parede
+  // (Factory.js: painel 0,35 + pilastras 0,5 + rodapé 0,55 + faixa
+  // amarela interna, tudo abaixo da altura da cabeça) expandida de
+  // WALL_CLEARANCE dos dois lados. Antes o collider era só o painel:
+  // pilastra oeste sobressaía 0,155 para dentro e o corpo (0,68) ainda
+  // passava 0,12 do raio — clip de até ~0,27 na parede oeste.
+  const c = WALL_CLEARANCE;
+  // Norte: visual z de -13,275 (rodapé) a -12,67 (pilastra).
+  list.push(boundsAabb(HALL.minX - 0.25, HALL.maxX + 0.25,
+    HALL.minZ - 0.275 - c, HALL.minZ + 0.33 + c, "galpao-norte"));
+  // Oeste: visual x de -22,275 (rodapé) a -21,67 (pilastra).
+  list.push(boundsAabb(HALL.minX - 0.275 - c, HALL.minX + 0.33 + c,
+    HALL.minZ - 0.25, HALL.maxZ + 0.25, "galpao-oeste"));
+  // Leste: espelho do oeste.
+  list.push(boundsAabb(HALL.maxX - 0.33 - c, HALL.maxX + 0.275 + c,
+    HALL.minZ - 0.25, HALL.maxZ + 0.25, "galpao-leste"));
+  // Sul: visual z de 15,305 (pilastra interna) a 15,855 (pilastra da
+  // fachada); segmentos entre os vãos das portas, como antes.
   hallSouthWallSegments().forEach((seg, i) => {
-    list.push(aabb(
-      (seg.minX + seg.maxX) / 2, HALL.maxZ,
-      (seg.maxX - seg.minX) / 2, t, `galpao-sul-${i}`));
+    list.push(boundsAabb(seg.minX, seg.maxX,
+      HALL.maxZ - 0.195 - c, HALL.maxZ + 0.355 + c, `galpao-sul-${i}`));
   });
+  // Guias e batentes das portas de enrolar (Factory.js): sólidos
+  // visíveis sem collider na v31 — andar encostado no batente da porta
+  // atravessava a guia/bollard. Guia expandida de WALL_CLEARANCE;
+  // bollard (cilindro r≈0,19 no pátio) com collider exato.
+  for (const door of HALL_DOORS) {
+    if (door.kind === "roller") {
+      for (const sx of [-1, 1]) {
+        const gx = door.x + sx * (door.width / 2 + 0.12);
+        list.push(boundsAabb(gx - 0.15 - c, gx + 0.15 + c,
+          HALL.maxZ - 0.25 - c, HALL.maxZ + 0.25 + c, "porta-guia"));
+        list.push(aabb(door.x + sx * (door.width / 2 + 0.55),
+          HALL.maxZ + 0.85, 0.19, 0.19, "porta-batente"));
+      }
+    } else {
+      // Folha aberta da porta de pedestres (vidro perpendicular à
+      // parede, lado oeste do vão): collider exato da folha — expandir
+      // fecharia a passagem pelo centro da porta (vão útil continua
+      // ~1,35 a leste da folha).
+      list.push(boundsAabb(
+        door.x - door.width / 2 + 0.075, door.x - door.width / 2 + 0.165,
+        HALL.maxZ - (door.width - 0.25), HALL.maxZ, "porta-folha"));
+    }
+  }
   // Bancada + armário da zona de manutenção (parede norte).
   list.push(aabb(BENCH_POS.x, BENCH_POS.z, 1.7, 0.75, "bancada"));
   list.push(aabb(-4.6, -12.2, 1.1, 0.55, "armario-manutencao"));
@@ -149,11 +200,19 @@ function buildStaticColliders() {
   // Escritório da Fernanda (NO, dentro do galpão): parede do fundo,
   // laterais, divisória de vidro ao sul com porta real (vão x
   // -18,4..-16,6) e mesa. Espelha Fernanda.js (OFFICE_POS -17.5,-8.6).
-  list.push(aabb(-17.5, -10.65, 3.8, 0.25, "escritorio-fundo"));
-  list.push(aabb(-21.15, -8.4, 0.25, 2.45, "escritorio-oeste"));
-  list.push(aabb(-13.85, -8.4, 0.25, 2.45, "escritorio-leste"));
-  list.push(aabb(-19.85, -6.0, 1.45, 0.18, "escritorio-divisoria-oeste"));
-  list.push(aabb(-15.15, -6.0, 1.45, 0.18, "escritorio-divisoria-leste"));
+  // v32: limites = visual (parede 0,3 + vidro/moldura sobressaindo)
+  // + WALL_CLEARANCE, igual ao galpão — encostar em qualquer parede
+  // do escritório não clipa mais o corpo.
+  list.push(boundsAabb(-21.3, -13.7, -10.8 - c, -10.38 + c,
+    "escritorio-fundo"));
+  list.push(boundsAabb(-21.3 - c, -20.98 + c, -10.85, -5.95,
+    "escritorio-oeste"));
+  list.push(boundsAabb(-14.08 - c, -13.7 + c, -10.85, -5.95,
+    "escritorio-leste"));
+  list.push(boundsAabb(-21.3, -18.4, -6.11 - c, -5.89 + c,
+    "escritorio-divisoria-oeste"));
+  list.push(boundsAabb(-16.6, -13.7, -6.11 - c, -5.89 + c,
+    "escritorio-divisoria-leste"));
   list.push(aabb(-17.5, -8.25, 1.7, 0.55, "mesa-fernanda")); // corredor porta↔mesa ≥1,12
   // Fernanda em frente ao escritório, dentro do galpão: corpo sólido.
   list.push(aabb(-17.5, -3.6, 0.45, 0.45, "fernanda"));
@@ -181,10 +240,13 @@ function buildStaticColliders() {
   const fenceMidZ = (FENCE.minZ + FENCE.maxZ) / 2;
   const fenceHalfX = (FENCE.maxX - FENCE.minX) / 2;
   const fenceHalfZ = (FENCE.maxZ - FENCE.minZ) / 2;
-  list.push(aabb(fenceMidX, FENCE.maxZ, fenceHalfX, 0.15, "cerca-sul"));
-  list.push(aabb(fenceMidX, FENCE.minZ, fenceHalfX, 0.15, "cerca-norte"));
-  list.push(aabb(FENCE.minX, fenceMidZ, 0.15, fenceHalfZ, "cerca-oeste"));
-  list.push(aabb(FENCE.maxX, fenceMidZ, 0.15, fenceHalfZ, "cerca-leste"));
+  // v32: poste/travessa da cerca têm 0,2 de espessura (face a 0,1 da
+  // linha); collider 0,1 + WALL_CLEARANCE p/ o corpo não clipar.
+  const fenceHalfThick = 0.1 + WALL_CLEARANCE;
+  list.push(aabb(fenceMidX, FENCE.maxZ, fenceHalfX, fenceHalfThick, "cerca-sul"));
+  list.push(aabb(fenceMidX, FENCE.minZ, fenceHalfX, fenceHalfThick, "cerca-norte"));
+  list.push(aabb(FENCE.minX, fenceMidZ, fenceHalfThick, fenceHalfZ, "cerca-oeste"));
+  list.push(aabb(FENCE.maxX, fenceMidZ, fenceHalfThick, fenceHalfZ, "cerca-leste"));
   return list;
 }
 

@@ -1,5 +1,21 @@
 # Development Status
 
+## v32 corretiva — clip na parede + banner demo sobre painel (local, NÃO publicada)
+Build `VS06-v32-20270102`. Só os 2 itens do playtest da v31. P0 causa
+raiz: corpo visual do rig premium (0,67 frente/0,62 lados) maior que
+PLAYER_RADIUS 0,56 + pilastras/rodapé/faixa sobressaindo até 0,155 além
+do collider do painel = clip de até ~0,27 na parede oeste. Correção sem
+mudar PLAYER_RADIUS: colliders de parede (galpão/escritório/cerca)
+cobrem a extensão visual completa + WALL_CLEARANCE 0,12
+(PLAYER_VISUAL_RADIUS 0,68); guias/batentes/folha das portas ganham
+collider. P1: #demo-banner z-index 44→19 (camada HUD, abaixo do painel
+20), título legível em retrato/paisagem, banner visível na demo.
+143 testes verdes (2 novos v32: 21 aproximações frontal/lateral/diagonal
+a todas as paredes com distância ≥0,68 da geometria visual em todo
+frame + ordenação z-index). Relatório:
+`~/workspace/goals/jogo-fernanda-care/hidden_files/relatorio-v32.md`.
+NÃO é aprovação visual no iPhone; publicação só com permissão do Sidney.
+
 ## v31 — galpão completo + cutaway + personagens premium + qualidade adaptativa + demo (local, NÃO publicada)
 Build `VS06-v31-20270102`. Feedback do Sidney na v30 (validada no
 iPhone): bonecos com poucos detalhes/pouca resolução e máquinas
