@@ -1,5 +1,19 @@
 # Development Status
 
+## v33 mínima — luminárias somem no cutaway (local, NÃO publicada)
+Build `VS06-v33-20270102`. Só o feedback do Sidney ("as luminárias
+estão atrapalhando no galpão"): os corpos das 25 luminárias penduradas
+saíram do estático geral e vivem no grupo do teto — dentro do
+galpão/cutaway ativo terminam ocultos (visible=false) com a mesma
+histerese/interpolação do teto, sem piscar; fora, apresentação intacta.
+As 2 PointLights internas do World são separadas dos corpos e seguem
+acesas dentro (intensidade 55). Draw calls sem piora (haste/cúpula no
+rDark do grupo, discos num mesh como antes; cena estimada inalterada
+142 meshes/111.096 tri). 144 testes verdes (1 novo v33: visibilidade
+dentro/fora/soleira, luzes preservadas, draw calls dentro < fora).
+Relatório: `~/workspace/goals/jogo-fernanda-care/hidden_files/relatorio-v33.md`.
+NÃO é aprovação visual no iPhone; publicação só com permissão do Sidney.
+
 ## v32 corretiva — clip na parede + banner demo sobre painel (local, NÃO publicada)
 Build `VS06-v32-20270102`. Só os 2 itens do playtest da v31. P0 causa
 raiz: corpo visual do rig premium (0,67 frente/0,62 lados) maior que

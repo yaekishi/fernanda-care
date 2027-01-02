@@ -1,8 +1,13 @@
 // Galpão completo jogável v31 (pacotes A+B): edifício industrial único
 // englobando escritório/recebimento/produção/expedição/manutenção.
-// Paredes norte/oeste/leste + interior (colunas, treliças, luminárias,
-// placas de zona, bancada) fundem no estático do World; parede sul e
-// teto são grupos separados com materiais próprios para o cutaway
+// Paredes norte/oeste/leste + interior (colunas, treliças, placas de
+// zona, bancada) fundem no estático do World; parede sul e teto são
+// grupos separados com materiais próprios para o cutaway. v33: os
+// CORPOS das luminárias penduradas vivem no grupo do teto — dentro do
+// galpão (cutaway ativo) somem junto com ele, sem flutuar diante da
+// câmera; fora, a apresentação é a mesma de antes. As FONTES de luz
+// interna são PointLights do World, independentes dos corpos: a
+// iluminação ambiente do interior não muda.
 // (World.update interpola opacidade: dentro = teto oculto + parede sul
 // translúcida; fora = fachada inteira com placa e portas de enrolar).
 // Geometria das paredes/portas deriva de HALL/HALL_DOORS (Collision.js)
@@ -14,7 +19,8 @@ export class Factory {
   constructor(T, M, m) {
     this.T = T; this.M = M; this.m = m;
     this.southWall = null;  // grupo cutaway (parede sul + portas + placa)
-    this.roof = null;       // grupo cutaway (teto + claraboias + exaustores)
+    this.roof = null;       // grupo cutaway (teto + claraboias + exaustores
+                            // + corpos das luminárias penduradas, v33)
     this.southMaterials = [];
     this.roofMaterials = [];
   }
@@ -86,7 +92,7 @@ export class Factory {
     box(0.1, 0.28, D - 0.6, m.yellow, HALL.minX + 0.24, 0.85, cz);
     box(0.1, 0.28, D - 0.6, m.yellow, HALL.maxX - 0.24, 0.85, cz);
 
-    // ---- Interior: treliças + luminárias (definem o teto no cutaway) ----
+    // ---- Interior: treliças (definem o teto no cutaway) ----
     const beamMat = m.navy;
     for (let z = -10.5; z <= 13.5; z += 6) {
       box(W - 0.8, 0.34, 0.3, beamMat, cx, 5.72, z);
@@ -96,18 +102,8 @@ export class Factory {
         diag.rotation.z = 0.6;
       }
     }
-    // Luminárias industriais pendentes (emissivas, fundidas num mesh).
-    const lampMat = new T.MeshStandardMaterial({
-      color: 0xfff6d8, emissive: 0xffedb5, emissiveIntensity: 0.95,
-      roughness: 0.4
-    });
-    for (let z = -10.5; z <= 13.5; z += 6) {
-      for (let x = -18; x <= 11; x += 7.25) {
-        box(0.08, 0.55, 0.08, m.dark, x, 5.35, z);
-        add(new T.CylinderGeometry(0.42, 0.58, 0.34, 12), m.dark, x, 5.02, z);
-        add(new T.CylinderGeometry(0.46, 0.46, 0.1, 12), lampMat, x, 4.86, z);
-      }
-    }
+    // Luminárias penduradas: construídas no grupo do teto (abaixo,
+    // v33) para sumirem no cutaway junto com ele.
     // Duto de ventilação ao longo do teto (norte).
     const duct = add(new T.CylinderGeometry(0.42, 0.42, W - 4, 12),
       m.concrete, cx, 5.35, -11.8);
@@ -251,6 +247,27 @@ export class Factory {
         x, H + 2.68, -10.5, this.roof);
       box(2.7, 1.0, 2.3, rConcrete, x + 4.5, H + 1.0, 11.5, this.roof);
       box(2.9, 0.18, 2.5, rNavy, x + 4.5, H + 1.58, 11.5, this.roof);
+    }
+    // Luminárias industriais pendentes (v33): mesmos corpos/posições
+    // de antes, mas no grupo do teto — fundem por material dentro do
+    // grupo (haste/cúpula no rDark já existente, disco emissivo num
+    // mesh próprio: draw calls iguais aos de antes fora, e o grupo
+    // inteiro deixa de desenhar dentro). A transição é a do teto:
+    // mesma histerese/interpolação do cutaway, sem piscar, e o estado
+    // final dentro é oculto (visible=false), não só translúcido.
+    // As PointLights internas do World não dependem destes corpos.
+    const lampMat = this._fadeMaterial(new T.MeshStandardMaterial({
+      color: 0xfff6d8, emissive: 0xffedb5, emissiveIntensity: 0.95,
+      roughness: 0.4
+    }), this.roofMaterials);
+    for (let z = -10.5; z <= 13.5; z += 6) {
+      for (let x = -18; x <= 11; x += 7.25) {
+        box(0.08, 0.55, 0.08, rDark, x, 5.35, z, this.roof);
+        add(new T.CylinderGeometry(0.42, 0.58, 0.34, 12),
+          rDark, x, 5.02, z, this.roof);
+        add(new T.CylinderGeometry(0.46, 0.46, 0.1, 12),
+          lampMat, x, 4.86, z, this.roof);
+      }
     }
     this.M.add(this.roof);
     return this;

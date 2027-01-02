@@ -2,7 +2,9 @@
 // parede sul (a próxima da câmera, que sempre fica ao sul do jogador)
 // fica translúcida — Sidney/máquinas nunca bloqueados, mas o jogador
 // continua lendo "estou dentro de um edifício" (paredes norte/oeste/
-// leste, colunas, treliças e luminárias permanecem). Fora do galpão
+// leste, colunas e treliças permanecem; os corpos das luminárias
+// penduradas somem com o teto desde a v33, sem apagar as luzes
+// internas). Fora do galpão
 // (pátio sul), fachada + teto + placa inteiros.
 //
 // Lógica pura/testável: estado com histerese (entra ao cruzar a porta

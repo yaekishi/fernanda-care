@@ -89,8 +89,8 @@ const uiStub = { refresh() {} };
 
 // ---------- identidade / BUILD_ID ----------
 test("BUILD_ID formato e label", () => {
-  assert.match(BUILD_ID, /^VS06-v32-\d{8}$/);
-  assert.equal(BUILD_LABEL, "VS06 · v32");
+  assert.match(BUILD_ID, /^VS06-v33-\d{8}$/);
+  assert.equal(BUILD_LABEL, "VS06 · v33");
   assert.equal(GAME.buildId, BUILD_ID);
   assert.equal(GAME.version, undefined);
 });
@@ -99,7 +99,7 @@ test("index.html e sw.js derivam do BUILD_ID", () => {
   const index = readFileSync(join(root, "index.html"), "utf8");
   const sw = readFileSync(join(root, "sw.js"), "utf8");
   assert.ok(index.includes(`?v=${BUILD_ID}`), "assets com ?v=BUILD_ID");
-  assert.ok(!index.includes("v31") && !index.includes("v30") && !index.includes("v25") && !index.includes("v24") && !index.includes("v23") && !index.includes("v22") && !index.includes("v21") && !index.includes("v20") && !index.includes("VS05"), "sem strings velhas no index");
+  assert.ok(!index.includes("v32") && !index.includes("v31") && !index.includes("v30") && !index.includes("v25") && !index.includes("v24") && !index.includes("v23") && !index.includes("v22") && !index.includes("v21") && !index.includes("v20") && !index.includes("VS05"), "sem strings velhas no index");
   assert.ok(index.includes('id="components"') && index.includes('id="finished"'), "chips de estoque no HUD");
   assert.ok(index.includes('id="ctx-buy"') && index.includes('id="ctx-deliver"') && index.includes('id="ctx-sell"'), "botões contextuais depósito/expedição");
   assert.ok(index.includes('id="ctx-fernanda"') && index.includes('id="fernanda-bubble"'), "interação/balão da Fernanda");
@@ -3106,7 +3106,7 @@ test("v25 UI: tela inicial, boas-vindas, indicador, créditos, reputação/campa
   }
   assert.ok(index.includes("Fernanda Care"), "título do jogo");
   assert.ok(index.includes("Ravena"), "créditos com a Ravena");
-  assert.ok(!index.includes("v31") && !index.includes("v30") && !index.includes("v25") && !index.includes("v24"), "sem string de versão velha");
+  assert.ok(!index.includes("v32") && !index.includes("v31") && !index.includes("v30") && !index.includes("v25") && !index.includes("v24"), "sem string de versão velha");
   const ui = readFileSync(join(root, "src/ui/UIManager.js"), "utf8");
   assert.ok(ui.includes("renderReputationSection"), "seção reputação/campanhas");
   assert.ok(ui.includes("campaignBreakEvenBaseRevenue"), "break-even exibido");
@@ -4691,6 +4691,73 @@ test("v32 P1 banner demo abaixo do painel (retrato e paisagem)", () => {
   assert.ok(css.includes("#demo-banner{") &&
     !/#demo-banner\{[^}]*display:none/.test(css),
     "banner demo visível, só mudou de camada");
+});
+
+// ---------- v33: luminárias somem no cutaway, luz interna fica ----------
+test("v33 luminárias: ocultas dentro, intactas fora, luzes preservadas", async () => {
+  const { fakeTHREE, countScene } = await import("./scene-estimate.mjs");
+  const { World } = await import("../src/world/World.js");
+  const { HALL } = await import("../src/world/Collision.js");
+  const T = fakeTHREE();
+  const scene = new T.Group();
+  const world = new World(T, { add: o => scene.add(o) }).build();
+  const roof = world.factory.roof;
+  assert.ok(roof, "grupo do teto existe");
+  // Corpos das luminárias (disco emissivo) vivem SÓ no grupo do teto:
+  // 25 discos fundidos num mesh (draw calls iguais aos de antes fora).
+  const emissiveMeshes = [];
+  world.root.traverse(o => {
+    if (o.isMesh && o.material?.emissive === 0xffedb5) emissiveMeshes.push(o);
+  });
+  assert.equal(emissiveMeshes.length, 1, "discos fundidos num mesh só");
+  assert.equal(emissiveMeshes[0].geometry.triangles, 25 * 48,
+    "25 luminárias preservadas (apresentação de fora intacta)");
+  let ancestor = emissiveMeshes[0];
+  while (ancestor && ancestor !== roof) ancestor = ancestor.parent;
+  assert.equal(ancestor, roof, "luminárias dentro do grupo do teto");
+  // Fontes de luz interna são objetos separados dos corpos.
+  assert.equal(world.interiorLights.length, 2, "2 PointLights internas");
+  const run = (player, camera, frames = 180) => {
+    for (let i = 0; i < frames; i++) world.update(1 / 60, player, camera);
+  };
+  // Dentro: teto+luminárias OCULTOS (visible=false, não translúcido),
+  // luz interna acesa no nível de antes, menos draw calls que fora.
+  run({ x: 0, z: 5 }, { x: 0, z: 20 });
+  assert.equal(world.cutaway.active, true, "cutaway ativo dentro");
+  assert.equal(roof.visible, false, "teto+luminárias ocultos dentro");
+  assert.equal(world.cutaway.roofOpacity, 0, "opacidade final zero");
+  for (const light of world.interiorLights) {
+    assert.equal(light.intensity, 55, "luz interna preservada dentro");
+    assert.equal(light.visible, true, "fonte de luz não foi ocultada");
+  }
+  const insideDraw = countScene(world.root).drawCalls;
+  // Soleira (histerese): vindo de dentro, continua oculto sem piscar.
+  run({ x: 0, z: HALL.maxZ + 0.3 }, { x: 0, z: 24 }, 60);
+  assert.equal(roof.visible, false, "soleira mantém estado de dentro");
+  // Fora: fachada/teto/luminárias inteiros de volta, luz interna apaga
+  // como antes (comportamento v31 preservado).
+  run({ x: 0, z: 19.5 }, { x: 0, z: 38 });
+  assert.equal(world.cutaway.active, false, "cutaway inativo fora");
+  assert.equal(roof.visible, true, "teto+luminárias visíveis fora");
+  assert.equal(world.cutaway.roofOpacity, 1, "opacidade cheia fora");
+  for (const light of world.interiorLights) {
+    assert.equal(light.intensity, 0, "luz interna apaga fora (v31)");
+  }
+  const outsideDraw = countScene(world.root).drawCalls;
+  assert.ok(insideDraw < outsideDraw,
+    `draw calls dentro ${insideDraw} < fora ${outsideDraw} (sem piora)`);
+  // Soleira vindo de fora: continua visível (mesma histerese).
+  run({ x: 0, z: HALL.maxZ + 0.3 }, { x: 0, z: 24 }, 60);
+  assert.equal(roof.visible, true, "soleira mantém estado de fora");
+  // Transição suave: opacidade monotônica ao entrar, sem salto/piscar.
+  let prev = world.cutaway.roofOpacity;
+  for (let i = 0; i < 90; i++) {
+    world.update(1 / 60, { x: 0, z: 5 }, { x: 0, z: 20 });
+    assert.ok(world.cutaway.roofOpacity <= prev + 1e-9,
+      "fade monotônico ao entrar");
+    prev = world.cutaway.roofOpacity;
+  }
+  assert.equal(roof.visible, false, "oculto ao fim da transição");
 });
 
 await Promise.all(pending);
