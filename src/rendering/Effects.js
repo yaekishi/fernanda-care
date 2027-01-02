@@ -11,6 +11,7 @@ export class Effects {
       life: 0, maxLife: 1, x: 0, y: -100, z: 0, vx: 0, vy: 0, vz: 0
     }));
     this.cursor = 0;
+    this.density = 1; // qualidade adaptativa v31
     const geometry = new T.BufferGeometry();
     this.positions = new Float32Array(MAX_PARTICLES * 3);
     this.colors = new Float32Array(MAX_PARTICLES * 3);
@@ -29,8 +30,13 @@ export class Effects {
   }
 
   // Explosão curta de confete industrial nas cores da paleta.
+  setDensity(density) {
+    this.density = Math.max(0.1, Math.min(1, density || 1));
+  }
+
   burst(pos, { count = 26, colors = [0xffc93c, 0x1fc8a9, 0xff7a59, 0x2fb3e8] } = {}) {
     if (!pos) return 0;
+    count = Math.max(4, Math.round(count * this.density));
     let spawned = 0;
     for (let n = 0; n < count; n++) {
       const p = this.particles[this.cursor];

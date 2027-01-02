@@ -48,6 +48,19 @@ export class Renderer {
 
   getPixelRatio() { return this.r.getPixelRatio(); }
 
+  // Qualidade adaptativa v31: troca o pixelRatio e reaplica o tamanho
+  // (sem recriar o contexto WebGL).
+  setPixelRatio(value) {
+    const next = Math.max(1, Math.min(2, value || 1));
+    if (Math.abs(next - this.r.getPixelRatio()) < 0.01) return next;
+    this.r.setPixelRatio(next);
+    const rect = this.r.domElement?.getBoundingClientRect?.();
+    const w = Math.max(1, Math.round(rect?.width || innerWidth));
+    const h = Math.max(1, Math.round(rect?.height || innerHeight));
+    this.r.setSize(w, h);
+    return next;
+  }
+
   webglState() {
     try {
       const gl = this.r.getContext();

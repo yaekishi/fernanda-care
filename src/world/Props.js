@@ -1,4 +1,4 @@
-import { FENCE, TREE_SPOTS, PALLET_SPOTS, CAR_SPOTS, POLE_SPOTS } from "./Collision.js";
+import { FENCE, TREE_SPOTS, PALLET_SPOTS, CAR_SPOTS, POLE_SPOTS, DRUM_SPOTS, CONE_SPOTS } from "./Collision.js";
 
 // Props v26: cerca perimetral fechada desenhada a partir das MESMAS
 // constantes da colisão (FENCE), árvores de TREE_SPOTS (fora dos
@@ -15,27 +15,28 @@ export class Props {
       for(let j=0;j<3;j++) add(new T.SphereGeometry(1.35-j*.12,10,8),this.m.grass,(j%2)*.75-.35,2.7+j*.45,(j-1)*.55,g);
       g.position.set(x,0,z);this.M.add(g);
     }
-    // Storage pallets with stacked crates, drums and marked material zones
-    for(const [x,z] of PALLET_SPOTS){ // v27: extremo oeste, caminho livre
+    // Paletes do recebimento dentro do galpão (oeste do depósito).
+    for(const [x,z] of PALLET_SPOTS){
       add(new T.BoxGeometry(3.2,.18,2.2),this.m.concrete,x,.12,z);
       for(let k=0;k<3;k++){
-        const crate=add(new T.BoxGeometry(.9,.85,.85),k===1?this.m.yellow:this.m.coral,x-1+k,z===8.5?.55:.55,z);
-        crate.position.z=z;
+        add(new T.BoxGeometry(.9,.85,.85),k===1?this.m.yellow:this.m.coral,x-1+k,.55,z);
         add(new T.BoxGeometry(.72,.08,.08),this.m.navy,x-1+k,.75,z+ .44);
       }
+      // Segunda camada parcial (estoque de componentes).
+      add(new T.BoxGeometry(.85,.7,.85),this.m.blue,x-.5,1.32,z);
+      add(new T.BoxGeometry(.85,.7,.85),this.m.yellow,x+.55,1.32,z);
     }
-    // Tambores industriais assentados: base de concreto no chão,
-    // corpo vertical com tampa e faixa (nada inclinado/flutuando).
-    add(new T.BoxGeometry(5.6,.14,4.4),this.m.concrete,12.1,.07,11.1);
-    for(let i=0;i<6;i++){
-      const x=10+(i%3)*2.1,z=10+Math.floor(i/3)*2.2;
+    // Tambores da expedição junto à parede leste interna.
+    add(new T.BoxGeometry(3.6,.14,6.2),this.m.concrete,12.05,.07,11.4);
+    DRUM_SPOTS.forEach(([x,z],i)=>{
       add(new T.CylinderGeometry(.48,.48,1.25,12),i%2?this.m.blue:this.m.coral,x,.14+.625,z);
       add(new T.CylinderGeometry(.5,.5,.12,12),this.m.navy,x,.14+1.28,z);
       add(new T.CylinderGeometry(.5,.5,.14,12),this.m.yellow,x,.14+.62,z);
-    }
-    for(let i=0;i<8;i++){
-      const cone=add(new T.ConeGeometry(.42,1.15,8),this.m.coral,-20+i*3, .58,15.4);
-      add(new T.CylinderGeometry(.48,.48,.12,8),this.m.yellow,-20+i*3,.08,15.4);
+    });
+    // Cones do pátio sul (fora das portas do galpão).
+    for(const [x,z] of CONE_SPOTS){
+      add(new T.ConeGeometry(.42,1.15,8),this.m.coral,x,.58,z);
+      add(new T.CylinderGeometry(.48,.48,.12,8),this.m.yellow,x,.08,z);
     }
     // Cerca perimetral fechada (4 lados, sem portão): postes a cada
     // 4 unidades + 2 travessas por vão, exatamente sobre as linhas de

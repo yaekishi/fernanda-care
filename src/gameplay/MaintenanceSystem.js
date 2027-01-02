@@ -98,7 +98,7 @@ export function isWarning(building) {
 // Posto de espera de cada manutentor (perto do depósito, fora dos
 // colliders): índice global 0..5 espalha sem sobrepor.
 export function maintainerPost(index) {
-  // v29: fileira central no apron norte, em frente ao galpão e atrás
+  // v31: fileira central no corredor norte DENTRO do galpão, atrás
   // das estações (z=-1.6), do centro para fora. Causa raiz do playtest
   // v26-v28 (3 contratados, 0 vistos): os postos sudoeste
   // (-14.6..-10.8, z=10.6) ficavam FORA do quadro retrato a partir do

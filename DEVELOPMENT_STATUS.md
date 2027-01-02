@@ -1,5 +1,31 @@
 # Development Status
 
+## v31 — galpão completo + cutaway + personagens premium + qualidade adaptativa + demo (local, NÃO publicada)
+Build `VS06-v31-20270102`. Feedback do Sidney na v30 (validada no
+iPhone): bonecos com poucos detalhes/pouca resolução e máquinas
+deveriam ficar dentro do galpão; pedido extra: save completo de
+vitrine. Pacotes: (A) galpão jogável único x[-22,14]×z[-13,15.5]
+com escritório/recebimento/16 baias/expedição/manutenção dentro,
+pátio sul só entrada/estacionamento, piso zonado, corredores reais
+(grade alargada 3,9×3,9), spawn na entrada, A* de todos os agentes
+no novo layout; (B) cutaway com histerese (dentro: teto oculto +
+parede sul translúcida; fora: fachada inteira), portas de enrolar
+abertas reais, colisão = visual da mesma fonte (HALL/HALL_DOORS);
+(C) personagens premium geometria+texturas canvas (rosto/kimono
+floral/óculos com lentes/cabelo/mãos/botas; Ravena musculosa;
+funcionários com crachá/capacete/props), animações preservadas;
+(D) qualidade adaptativa pixelRatio 2→1.5→1.25→1.0 com histerese
+(janelas de 2s, cooldown 8s, meta 60/piso 30), reduz efeitos/sombras
+antes de geometria, nível no debug; (E) modo demo seguro
+`?demo=completo` ou Configurações → "Ver fábrica completa (demo)":
+vitrine completa em memória (16 estações, equipe completa, P&D máx,
+reputação/campanha/contrato, estoques cheios), banner com sair, e
+NENHUMA escrita por cima do save real (teste byte a byte). Sem
+sistema novo/economia/schema (v10). 141 testes verdes (9 novos v31);
+cena 142 meshes/111,1k tri/26 casters (guardrail <150/<150k).
+Relatório: `~/workspace/goals/jogo-fernanda-care/hidden_files/relatorio-v31.md`.
+NÃO é aprovação visual no iPhone; publicação agrupada depois.
+
 ## v30 corretiva — operador logístico drenando (local, NÃO publicada)
 Build `VS06-v30-20270102`. Causa raiz: sem histerese, cada mergulho de
 1 unidade abaixo do mínimo abria rodada nova com orçamento cheio —

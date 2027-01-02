@@ -1,10 +1,23 @@
-// Qualidade visual v21 (VS07): sombras ligadas com mapa pequeno (1024) e
-// casters seletivos (personagens/estações); pixelRatio NÃO sobe (teto 1.5
-// mantido da v20 para proteger FPS no iPhone). Guardrails provisórios de
-// cena (estimativa por código em tests/scene-estimate.mjs): <150 draw
-// calls e <150k triângulos visíveis no pior caso (5 estações).
+// Qualidade adaptativa v31 (pacote D): começa na alta (pixelRatio até
+// 2 — personagens nítidos no iPhone) e só reduz se o FPS medido em
+// janelas estáveis ficar abaixo do limiar com histerese
+// (AdaptiveQuality.js). Ordem de redução: pixelRatio -> efeitos ->
+// sombras; geometria dos personagens nunca é destruída. Meta 60 FPS,
+// piso 30. Guardrails de cena (estimativa por código em
+// tests/scene-estimate.mjs): <150 meshes e <150k triângulos.
+export const QUALITY_LEVELS = [
+  { id: "alta", label: "Alta", pixelRatio: 2, shadowMapSize: 1024,
+    shadows: true, effectsDensity: 1 },
+  { id: "media", label: "Média", pixelRatio: 1.5, shadowMapSize: 1024,
+    shadows: true, effectsDensity: 0.7 },
+  { id: "baixa", label: "Baixa", pixelRatio: 1.25, shadowMapSize: 512,
+    shadows: true, effectsDensity: 0.4 },
+  { id: "contingencia", label: "Contingência", pixelRatio: 1,
+    shadowMapSize: 512, shadows: false, effectsDensity: 0.25 }
+];
+
 export const QUALITY = {
-  pixelRatioMax: 1.5,
+  pixelRatioMax: 2,
   shadows: true,
   shadowMapSize: 1024,
   antialias: true,

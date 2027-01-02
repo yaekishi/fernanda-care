@@ -5,14 +5,18 @@
 // para o jogador e acena. O balão de fala é DOM (UIManager), projetado
 // pelo Game, posicionado para não cobrir o HUD. Interação contextual
 // (botão "Falar com a Fernanda") abre o painel de missões.
-import { mergeByMaterial, addOutline } from "../rendering/mergeStatic.js";
+import {
+  mergeByMaterial, addOutline, getVertexColorMaterial, paintGeometry
+} from "../rendering/mergeStatic.js";
+import { kimonoMaterial, faceMaterial } from "../rendering/canvasTextures.js";
 
-// v28: praça aberta ao SUL do escritório (playtest v27: colado nela
-// não aparecia balão/botão — mesa/paredes bloqueavam a rota e o raio
-// de 3,6 era curto para a câmera afastada). Agora corpo inteiro em
-// área livre, rota direta do pátio e raio generoso: aproximar mostra
-// balão + botão, afastar some (mesma condição nos dois).
-export const FERNANDA_POS = { x: -17.5, z: -4.2 };
+export const FERNANDA_BOUNDS = { width: 1.3, height: 2.78, depth: 0.95 };
+
+// v31: escritório dentro do galpão (canto NO), Fernanda em frente à
+// divisória de vidro, no corredor norte — corpo inteiro em área livre,
+// rota direta pela entrada/corredores e raio generoso: aproximar
+// mostra balão + botão, afastar some (mesma condição nos dois).
+export const FERNANDA_POS = { x: -17.5, z: -3.6 }; // corredor norte, sem selar a porta do escritório
 export const FERNANDA_INTERACT_RADIUS = 5.4;
 export const OFFICE_POS = { x: -17.5, z: -8.6 };
 
@@ -126,7 +130,7 @@ export class Fernanda {
     const wall = m.white;
     const trim = m.teal;
     // Piso/tapete do escritório (anexo aberto para o sul, sem porta).
-    add(new T.BoxGeometry(7.6, 0.16, 4.4), m.concrete, 0, 0.08, 0);
+    add(new T.BoxGeometry(7.6, 0.16, 5.2), m.concrete, 0, 0.08, 0.2);
     add(new T.BoxGeometry(4.6, 0.06, 2.6), m.teal, 0, 0.19, 0.7);
     // Parede do fundo com janela e laterais baixas de vidro.
     add(new T.BoxGeometry(7.6, 3.4, 0.3), wall, 0, 1.7, -2.05);
@@ -134,150 +138,241 @@ export class Fernanda {
     add(new T.BoxGeometry(3.6, 0.14, 0.16), trim, -1.4, 2.8, -1.86);
     add(new T.BoxGeometry(3.6, 0.14, 0.16), trim, -1.4, 1.2, -1.86);
     for (const sx of [-1, 1]) {
-      // Laterais só na metade norte e baixas na frente (v28): sem
-      // parede alta escondendo Sidney/Fernanda da câmera sul.
-      add(new T.BoxGeometry(0.3, 3.4, 2.3), wall, sx * 3.65, 1.7, -1.05);
-      add(new T.BoxGeometry(0.12, 1.3, 2.0), m.glass, sx * 3.48, 2.0, -1.0);
-      add(new T.BoxGeometry(0.3, 0.85, 2.1), wall, sx * 3.65, 0.42, 1.15);
+      // Laterais inteiras do escritório dentro do galpão (v31).
+      add(new T.BoxGeometry(0.3, 3.4, 4.9), wall, sx * 3.65, 1.7, 0.2);
+      add(new T.BoxGeometry(0.12, 1.3, 4.2), m.glass, sx * 3.48, 2.0, 0.2);
+      add(new T.BoxGeometry(0.34, 0.14, 4.4), trim, sx * 3.65, 2.72, 0.2);
     }
-    // Telhado recuado (não projeta sobre a praça da Fernanda) + placa.
-    add(new T.BoxGeometry(8.1, 0.35, 3.6), m.coral, 0, 3.58, -0.65);
-    add(new T.BoxGeometry(8.1, 0.5, 0.3), m.navy, 0, 3.2, 2.25);
+    // Divisória de vidro ao sul com porta real (vão central x local
+    // -0,9..0,9; colliders espelhados em Collision.js) — escritório
+    // de verdade dentro do galpão, sem telhado próprio.
+    for (const sx of [-1, 1]) {
+      add(new T.BoxGeometry(2.9, 0.9, 0.18), wall, sx * 2.35, 0.45, 2.6);
+      add(new T.BoxGeometry(2.9, 1.9, 0.1), m.glass, sx * 2.35, 1.95, 2.6);
+      add(new T.BoxGeometry(2.95, 0.16, 0.22), trim, sx * 2.35, 2.95, 2.6);
+      add(new T.BoxGeometry(0.16, 3.0, 0.22), m.navy, sx * 0.92, 1.5, 2.6);
+    }
+    add(new T.BoxGeometry(2.0, 0.5, 0.22), m.navy, 0, 3.2, 2.6);
     const signTex = makeSignTexture(T, "ESCRITÓRIO", "#18324e");
     const sign = add(
       new T.BoxGeometry(3.6, 0.85, 0.12),
       signTex ? new T.MeshStandardMaterial({ map: signTex, roughness: 0.6 }) : m.navy,
-      0, 3.2, 2.42
+      0, 3.2, 2.82
     );
+    sign.scale.set(0.62, 0.62, 1);
     sign.name = "office-sign";
     // Mesa da Fernanda (collider espelhado em Collision.js), monitor,
     // cadeira, planta e prateleira com kits.
     const deskMat = m.orange;
-    add(new T.BoxGeometry(3.4, 0.18, 1.1), deskMat, 0, 1.02, 1.1);
-    for (const sx of [-1, 1]) add(new T.BoxGeometry(0.18, 0.95, 0.95), deskMat, sx * 1.55, 0.5, 1.1);
-    add(new T.BoxGeometry(0.95, 0.62, 0.08), m.dark, -0.7, 1.5, 0.95);
-    add(new T.BoxGeometry(0.85, 0.52, 0.04), m.blue, -0.7, 1.5, 1.0);
-    add(new T.BoxGeometry(0.7, 0.06, 0.3), m.white, 0.55, 1.14, 1.25);
-    add(new T.CylinderGeometry(0.16, 0.2, 0.3, 10), m.coral, 1.25, 1.26, 1.0);
-    add(new T.SphereGeometry(0.3, 10, 8), m.grass, 1.25, 1.62, 1.0);
-    add(new T.BoxGeometry(0.85, 0.12, 0.85), m.purple, 0, 0.62, 0.05);
-    add(new T.BoxGeometry(0.85, 1.0, 0.12), m.purple, 0, 1.15, -0.38);
+    add(new T.BoxGeometry(3.4, 0.18, 1.1), deskMat, 0, 1.02, 0.35);
+    for (const sx of [-1, 1]) add(new T.BoxGeometry(0.18, 0.95, 0.95), deskMat, sx * 1.55, 0.5, 0.35);
+    add(new T.BoxGeometry(0.95, 0.62, 0.08), m.dark, -0.7, 1.5, 0.2);
+    add(new T.BoxGeometry(0.85, 0.52, 0.04), m.blue, -0.7, 1.5, 0.25);
+    add(new T.BoxGeometry(0.7, 0.06, 0.3), m.white, 0.55, 1.14, 0.5);
+    add(new T.CylinderGeometry(0.16, 0.2, 0.3, 10), m.coral, 1.25, 1.26, 0.25);
+    add(new T.SphereGeometry(0.3, 10, 8), m.grass, 1.25, 1.62, 0.25);
+    add(new T.BoxGeometry(0.85, 0.12, 0.85), m.purple, 0, 0.62, -0.7);
+    add(new T.BoxGeometry(0.85, 1.0, 0.12), m.purple, 0, 1.15, -1.13);
     for (let i = 0; i < 3; i++) {
       add(new T.BoxGeometry(0.55, 0.45, 0.55), i % 2 ? m.yellow : m.coral, 2.9, 0.45 + i * 0.5, -1.5);
     }
-    // Caminha da Ravena (v26): almofada coral no canto sudoeste do
-    // escritório, onde ela descansa quando o Sidney fica parado.
-    add(new T.BoxGeometry(1.7, 0.16, 1.15), m.coral, -2.7, 0.24, 3.0);
-    add(new T.BoxGeometry(1.45, 0.14, 0.9), m.pink, -2.7, 0.36, 3.0);
-    add(new T.CylinderGeometry(0.34, 0.42, 0.6, 12), m.teal, -3.0, 0.3, 1.5);
-    add(new T.SphereGeometry(0.62, 12, 9), m.grass, -3.0, 1.05, 1.5);
-    add(new T.SphereGeometry(0.45, 10, 8), m.grass, -2.65, 1.45, 1.35);
+    // Caminha da Ravena dentro do escritório (canto NO, v31): onde ela
+    // descansa quando o Sidney fica parado (rota pela porta de vidro).
+    add(new T.BoxGeometry(1.7, 0.16, 1.15), m.coral, -2.6, 0.24, -0.8);
+    add(new T.BoxGeometry(1.45, 0.14, 0.9), m.pink, -2.6, 0.36, -0.8);
+    add(new T.CylinderGeometry(0.34, 0.42, 0.6, 12), m.teal, 3.0, 0.3, 1.5);
+    add(new T.SphereGeometry(0.62, 12, 9), m.grass, 3.0, 1.05, 1.5);
+    add(new T.SphereGeometry(0.45, 10, 8), m.grass, 2.65, 1.45, 1.35);
   }
 
   _buildRig() {
     const T = this.T, g = this.root;
-    const skin = this._mat(0xf0b98e, 0.8);
-    const hair = this._mat(0x5a3a22, 0.85);       // castanho
-    const streak = this._mat(0xe8c877, 0.8);      // mechas loiras
-    const kimono = this._mat(0x2e8f86, 0.85);     // kimono floral (base)
-    const flowerPink = this._mat(0xed70ae, 0.8);
-    const flowerYellow = this._mat(0xf3c64f, 0.8);
-    const top = this._mat(0xd63a2f, 0.8);         // top vermelho
-    const cargo = this._mat(0xd9c7a5, 0.9);       // calça cargo bege
-    const shoe = this._mat(0xffffff, 0.7);
-    const add = (geo, mat, x, y, z, parent = g) => {
+    const vc = getVertexColorMaterial(T);
+    const P = (geo, hex) => paintGeometry(T, geo, hex);
+    const skinHex = 0xf0b98e, hairHex = 0x5a3a22, streakHex = 0xe8c877;
+    const kimonoMat = kimonoMaterial(T) || this._mat(0x2e8f86, 0.85);
+    const detailNames = [];
+    this.detailNames = detailNames;
+    const add = (geo, mat, x, y, z, parent = g, name = "") => {
       const o = new T.Mesh(geo, mat);
       o.position.set(x, y, z);
       o.castShadow = true;
+      if (name) { o.name = name; detailNames.push(name); }
       parent.add(o);
       return o;
     };
 
-    // Pernas cargo + bolsos laterais + tênis.
+    // Pernas cargo: volume, bolsos com aba, barra e tênis com solado.
     this.parts.legs = [];
     for (const sx of [-1, 1]) {
-      const leg = add(new T.CapsuleGeometry(0.17, 0.72, 3, 8), cargo, sx * 0.22, 0.58, 0);
-      add(new T.BoxGeometry(0.1, 0.28, 0.3), cargo, sx * 0.42, 0.72, 0.02); // bolso cargo
-      add(new T.BoxGeometry(0.3, 0.16, 0.48), shoe, sx * 0.22, 0.08, 0.1);
+      const leg = add(P(new T.CapsuleGeometry(0.18, 0.7, 3, 10), 0xd9c7a5),
+        vc, sx * 0.22, 0.58, 0, g, "cargo-perna");
+      add(P(new T.BoxGeometry(0.1, 0.3, 0.32), 0xc9b28c),
+        vc, sx * 0.42, 0.72, 0.02, g, "cargo-bolso");
+      add(P(new T.BoxGeometry(0.11, 0.1, 0.34), 0xb89f74),
+        vc, sx * 0.42, 0.9, 0.02, g, "cargo-bolso-aba");
+      add(P(new T.CylinderGeometry(0.19, 0.2, 0.13, 10), 0xc9b28c),
+        vc, sx * 0.22, 0.2, 0, g, "cargo-barra");
+      const shoe = add(P(new T.SphereGeometry(0.19, 12, 9), 0xffffff),
+        vc, sx * 0.22, 0.11, 0.1, g, "tenis");
+      shoe.scale.set(0.9, 0.55, 1.35);
+      add(P(new T.BoxGeometry(0.34, 0.08, 0.54), 0xed70ae),
+        vc, sx * 0.22, 0.04, 0.1, g, "tenis-solado");
+      add(P(new T.BoxGeometry(0.2, 0.05, 0.08), 0x2e8f86),
+        vc, sx * 0.22, 0.2, 0.22, g, "tenis-cadarco");
       this.parts.legs.push(leg);
     }
+    // Cinto da cargo.
+    add(P(new T.CylinderGeometry(0.42, 0.44, 0.15, 16), 0x8a6f4d),
+      vc, 0, 1.06, 0, g, "cargo-cinto");
 
-    // Tronco: top vermelho + painéis abertos do kimono com flores.
+    // Tronco: top vermelho + kimono floral (textura canvas desenhada)
+    // em painéis abertos com gola, faixa e caimento atrás.
     const torso = new T.Group();
     torso.position.y = 1.08;
     g.add(torso);
     this.parts.torso = torso;
-    const topMesh = add(new T.CapsuleGeometry(0.42, 0.62, 4, 10), top, 0, 0.48, 0, torso);
+    const topMesh = add(P(new T.CapsuleGeometry(0.42, 0.6, 3, 10), 0xd63a2f),
+      vc, 0, 0.48, 0, torso, "top-vermelho");
     (topMesh.userData ??= {}).noMerge = true;
-    addOutline(T, topMesh, 1.05);
+    addOutline(T, topMesh, 1.045);
     for (const sx of [-1, 1]) {
-      const panel = add(new T.BoxGeometry(0.34, 1.05, 0.1), kimono, sx * 0.34, 0.42, 0.34, torso);
-      panel.rotation.y = sx * -0.35;
-      const back = add(new T.BoxGeometry(0.4, 1.1, 0.1), kimono, sx * 0.3, 0.42, -0.36, torso);
-      back.rotation.y = sx * 0.2;
-      // Flores do kimono (pontos estilizados).
-      for (let i = 0; i < 4; i++) {
-        add(new T.SphereGeometry(0.07, 8, 6), i % 2 ? flowerPink : flowerYellow,
-          sx * (0.3 + (i % 2) * 0.12), 0.85 - i * 0.26, 0.42, torso);
-      }
+      const panel = add(new T.BoxGeometry(0.36, 1.12, 0.09), kimonoMat,
+        sx * 0.35, 0.4, 0.35, torso, "kimono-painel-floral");
+      panel.rotation.y = sx * -0.34;
+      panel.rotation.z = sx * 0.06;
+      const back = add(new T.BoxGeometry(0.44, 1.22, 0.09), kimonoMat,
+        sx * 0.29, 0.36, -0.37, torso, "kimono-costas-floral");
+      back.rotation.y = sx * 0.18;
+      // Gola cruzada do kimono.
+      const collar = add(new T.BoxGeometry(0.13, 0.72, 0.07), kimonoMat,
+        sx * 0.17, 0.68, 0.43, torso, "kimono-gola");
+      collar.rotation.z = sx * 0.55;
+      collar.rotation.y = sx * -0.2;
     }
-    add(new T.BoxGeometry(0.95, 0.16, 0.7), kimono, 0, 0.02, 0, torso); // faixa
+    add(new T.BoxGeometry(0.98, 0.18, 0.74), kimonoMat, 0, 0.0, 0, torso, "kimono-faixa");
+    add(P(new T.BoxGeometry(0.24, 0.2, 0.1), 0xf3c64f),
+      vc, 0.3, 0.0, 0.4, torso, "kimono-laco");
+    // Colar discreto.
+    add(P(new T.TorusGeometry(0.17, 0.025, 8, 18), 0xf3c64f),
+      vc, 0, 0.92, 0.3, torso, "colar").rotation.x = Math.PI / 2.6;
 
-    // Braços com manga larga do kimono; pivô no ombro para idle/aceno.
+    // Braços: manga larga floral do kimono + antebraço + mão com dedos.
     this.parts.arms = [];
     for (const sx of [-1, 1]) {
       const shoulder = new T.Group();
       shoulder.position.set(sx * 0.55, 0.82, 0);
       torso.add(shoulder);
-      const sleeve = add(new T.CylinderGeometry(0.17, 0.26, 0.62, 10), kimono, sx * 0.08, -0.3, 0, shoulder);
+      const sleeve = add(new T.CylinderGeometry(0.18, 0.3, 0.63, 9), kimonoMat,
+        sx * 0.08, -0.3, 0, shoulder, "kimono-manga-floral");
       sleeve.rotation.z = sx * 0.25;
       (sleeve.userData ??= {}).noMerge = true;
-      const forearm = add(new T.CapsuleGeometry(0.11, 0.42, 3, 7), skin, sx * 0.16, -0.72, 0, shoulder);
-      (forearm.userData ??= {}).noMerge = true;
+      add(P(new T.CapsuleGeometry(0.11, 0.42, 3, 10), skinHex),
+        vc, sx * 0.17, -0.74, 0, shoulder, "antebraco");
+      const palm = add(P(new T.SphereGeometry(0.115, 12, 9), skinHex),
+        vc, sx * 0.19, -1.08, 0.02, shoulder, "mao-palma");
+      palm.scale.set(0.85, 1.1, 0.6);
+      for (let f = 0; f < 4; f++) {
+        add(P(new T.CapsuleGeometry(0.028, 0.08, 3, 7), skinHex),
+          vc, sx * 0.19 + (f - 1.5) * 0.048, -1.22, 0.03, shoulder, "mao-dedo");
+      }
+      add(P(new T.TorusGeometry(0.12, 0.03, 8, 16), 0xf3c64f),
+        vc, sx * 0.18, -0.96, 0, shoulder, "pulseira").rotation.x = Math.PI / 2;
+      mergeByMaterial(T, shoulder, { castShadow: false, receiveShadow: false });
       shoulder.rotation.z = sx * 0.18;
       this.parts.arms.push(shoulder);
     }
 
-    // Cabeça: rosto, cabelo ondulado castanho com mechas, óculos.
+    // Cabeça: rosto (overlay canvas + nariz/orelhas), cabelo ondulado
+    // castanho com mechas loiras em camadas, óculos armação + lentes.
     const headGroup = new T.Group();
     headGroup.position.y = 2.18;
     g.add(headGroup);
     this.parts.head = headGroup;
-    const faceMesh = add(new T.SphereGeometry(0.37, 14, 11), skin, 0, 0.12, 0, headGroup);
+    const faceMesh = add(P(new T.SphereGeometry(0.37, 13, 10), skinHex),
+      vc, 0, 0.12, 0, headGroup, "cabeca");
+    faceMesh.scale.set(0.95, 1.03, 0.97);
     (faceMesh.userData ??= {}).noMerge = true;
-    addOutline(T, faceMesh, 1.04);
-    // Volume do cabelo: topo + laterais onduladas até os ombros + costas.
-    const hairTop = add(new T.SphereGeometry(0.42, 14, 11), hair, 0, 0.26, -0.07, headGroup);
-    hairTop.scale.set(1, 0.92, 1);
-    for (const sx of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
-        add(new T.SphereGeometry(0.2 - i * 0.02, 10, 8), hair,
-          sx * (0.36 + (i % 2) * 0.05), 0.05 - i * 0.3, -0.05, headGroup);
+    addOutline(T, faceMesh, 1.035);
+    const faceMat = faceMaterial(T, {
+      brow: "#4a3120", lip: "#c94f5e", lashes: true
+    });
+    if (faceMat && T.CylinderGeometry) {
+      const face = add(
+        new T.CylinderGeometry(0.375, 0.375, 0.56, 20, 1, true, -0.78, 1.56),
+        faceMat, 0, 0.11, 0, headGroup, "rosto-textura");
+      (face.userData ??= {}).noMerge = true;
+      face.castShadow = false;
+    } else {
+      for (const sx of [-1, 1]) {
+        add(P(new T.SphereGeometry(0.045, 10, 8), 0x263344),
+          vc, sx * 0.14, 0.14, 0.35, headGroup, "olho");
       }
-      // Mecha loira na frente, de cada lado.
-      const streakMesh = add(new T.CapsuleGeometry(0.07, 0.55, 3, 7), streak,
-        sx * 0.3, -0.12, 0.24, headGroup);
-      streakMesh.rotation.z = sx * 0.12;
+      const smile = add(P(new T.TorusGeometry(0.11, 0.025, 8, 16, Math.PI), 0xb84a3a),
+        vc, 0, -0.04, 0.34, headGroup, "boca");
+      smile.rotation.z = Math.PI;
     }
-    add(new T.SphereGeometry(0.36, 12, 9), hair, 0, -0.18, -0.3, headGroup);
-    add(new T.CapsuleGeometry(0.09, 0.5, 3, 7), streak, 0.14, -0.3, -0.42, headGroup);
-    // Olhos, sorriso e óculos (armação escura).
-    const dark = this._mat(0x263344, 0.5);
+    const nose = add(P(new T.SphereGeometry(0.065, 10, 8), 0xe89a6b),
+      vc, 0, 0.05, 0.37, headGroup, "nariz");
+    nose.scale.set(0.8, 1.15, 0.9);
     for (const sx of [-1, 1]) {
-      add(new T.SphereGeometry(0.045, 8, 6), dark, sx * 0.14, 0.14, 0.35, headGroup);
-      const lens = add(new T.TorusGeometry(0.13, 0.022, 8, 20), dark, sx * 0.15, 0.14, 0.37, headGroup);
+      const ear = add(P(new T.SphereGeometry(0.09, 10, 8), skinHex),
+        vc, sx * 0.36, 0.1, 0, headGroup, "orelha");
+      ear.scale.set(0.45, 0.8, 0.65);
+      add(P(new T.SphereGeometry(0.04, 8, 7), 0xf3c64f),
+        vc, sx * 0.38, -0.02, 0, headGroup, "brinco");
+    }
+    // Cabelo: topo com volume, ondas laterais em camadas até abaixo dos
+    // ombros, costas e mechas loiras frontais/traseiras.
+    const hairTop = add(P(new T.SphereGeometry(0.42, 13, 9), hairHex),
+      vc, 0, 0.27, -0.08, headGroup, "cabelo-topo-volume");
+    hairTop.scale.set(1, 0.92, 1);
+    const fringe = add(P(new T.SphereGeometry(0.38, 16, 11), hairHex),
+      vc, 0, 0.38, 0.12, headGroup, "cabelo-franja");
+    fringe.scale.set(1, 0.55, 0.85);
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const wave = add(
+          P(new T.SphereGeometry(0.21 - i * 0.015, 12, 9), hairHex),
+          vc, sx * (0.37 + (i % 2) * 0.06), 0.08 - i * 0.27, -0.04,
+          headGroup, "cabelo-onda");
+        wave.scale.set(0.85, 1.1, 0.95);
+      }
+      const streakMesh = add(P(new T.CapsuleGeometry(0.07, 0.62, 3, 9), streakHex),
+        vc, sx * 0.31, -0.16, 0.25, headGroup, "mecha-loira-frontal");
+      streakMesh.rotation.z = sx * 0.14;
+      const streakSide = add(P(new T.CapsuleGeometry(0.055, 0.5, 4, 9), streakHex),
+        vc, sx * 0.43, -0.3, -0.08, headGroup, "mecha-loira-lateral");
+      streakSide.rotation.z = sx * -0.1;
+    }
+    add(P(new T.SphereGeometry(0.37, 12, 9), hairHex),
+      vc, 0, -0.2, -0.3, headGroup, "cabelo-costas");
+    add(P(new T.CapsuleGeometry(0.3, 0.5, 3, 10), hairHex),
+      vc, 0, -0.55, -0.36, headGroup, "cabelo-comprimento");
+    add(P(new T.CapsuleGeometry(0.09, 0.55, 4, 9), streakHex),
+      vc, 0.15, -0.5, -0.44, headGroup, "mecha-loira-costas");
+    // Óculos: armação (aros, ponte, hastes) + lentes translúcidas.
+    const lensMat = new T.MeshStandardMaterial({
+      color: 0xbfeaf5, transparent: true, opacity: 0.32,
+      roughness: 0.15, metalness: 0.1, depthWrite: false
+    });
+    for (const sx of [-1, 1]) {
+      const frame = add(P(new T.TorusGeometry(0.135, 0.024, 8, 22), 0x263344),
+        vc, sx * 0.15, 0.14, 0.37, headGroup, "oculos-armacao");
+      frame.castShadow = false;
+      const lens = add(new T.CircleGeometry(0.125, 22), lensMat,
+        sx * 0.15, 0.14, 0.365, headGroup, "oculos-lente");
       lens.name = "glasses";
       (lens.userData ??= {}).noMerge = true;
       lens.castShadow = false;
-      const temple = add(new T.BoxGeometry(0.04, 0.04, 0.34), dark, sx * 0.3, 0.18, 0.18, headGroup);
-      temple.rotation.y = sx * 0.15;
+      const temple = add(P(new T.BoxGeometry(0.04, 0.04, 0.36), 0x263344),
+        vc, sx * 0.3, 0.19, 0.18, headGroup, "oculos-haste");
+      temple.rotation.y = sx * 0.14;
     }
-    add(new T.BoxGeometry(0.12, 0.035, 0.04), dark, 0, 0.16, 0.38, headGroup);
-    const smile = add(new T.TorusGeometry(0.11, 0.025, 8, 16, Math.PI), this._mat(0xb84a3a, 0.7), 0, -0.04, 0.34, headGroup);
-    smile.rotation.z = Math.PI;
-    for (const sx of [-1, 1]) {
-      add(new T.SphereGeometry(0.07, 8, 6), this._mat(0xf2a0a0, 0.9), sx * 0.24, -0.02, 0.3, headGroup);
-    }
+    add(P(new T.BoxGeometry(0.13, 0.04, 0.04), 0x263344),
+      vc, 0, 0.17, 0.38, headGroup, "oculos-ponte");
+    (g.userData ??= {}).bounds = { ...FERNANDA_BOUNDS };
+    g.userData.detailNames = detailNames;
   }
 
   // Idle + reação: perto, vira para o jogador e acena; longe, postura

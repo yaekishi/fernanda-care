@@ -10,6 +10,9 @@
 // comprar); ocupada = base da estação cobre a moldura.
 import { STATION_GRID, bayPosition } from "./Collision.js";
 import { mergeByMaterial } from "../rendering/mergeStatic.js";
+import {
+  machinePlateMaterial, atlasUv, MACHINE_PLATES
+} from "../rendering/canvasTextures.js";
 
 // Posição mundial da estação de índice i (feedback/partículas).
 export function stationPosition(index) {
@@ -64,6 +67,7 @@ export class Buildings {
       starter: m.coral, molding: m.blue, pcb: m.yellow,
       calibration: m.teal, warehouse: m.concrete
     };
+    const plateMaterial = machinePlateMaterial(T);
 
     // Molduras de baia (livres liberadas × bloqueadas por expansão).
     for (let i = 0; i < MAX_BAYS; i++) {
@@ -149,6 +153,16 @@ export class Buildings {
       chute.rotation.z = -0.42;
       // Poste da lâmpada de status (a lâmpada instanciada senta nele).
       B(new T.BoxGeometry(0.14, 2.3, 0.14), m.navy, 0.98, 1.65, -0.75); // poste da lâmpada (v28: alto)
+      // Plaqueta da máquina (atlas canvas por tipo, fundida num mesh):
+      // nome + faixa de segurança na frente da estação.
+      if (plateMaterial && T.PlaneGeometry) {
+        const plateIndex = Math.max(0,
+          MACHINE_PLATES.findIndex(p => p.type === type));
+        const plate = B(
+          atlasUv(new T.PlaneGeometry(1.35, 0.34), plateIndex, MACHINE_PLATES.length),
+          plateMaterial, -0.25, 1.02, 0.32);
+        plate.name = `machine-plate-${type}`;
+      }
       // Detalhes de silhueta por tipo (v26): prensa, funil, pórtico,
       // painel de calibração — máquina reconhecível, não caixa genérica.
       if (type === "starter") {

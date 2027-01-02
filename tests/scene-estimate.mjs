@@ -124,8 +124,8 @@ class Line extends Obj {
 }
 
 class Material {
-  constructor(opts = {}) { Object.assign(this, opts); }
-  clone() { return new Material({ ...this }); }
+  constructor(opts = {}) { Object.assign(this, opts); this.userData = {}; }
+  clone() { const m = new Material({ ...this }); m.userData = {}; return m; }
   dispose() {}
 }
 
@@ -153,6 +153,7 @@ export function fakeTHREE() {
     Color: class { constructor(c) { this.value = c; } },
     Fog: class { constructor(color, near, far) { Object.assign(this, { color, near, far }); } },
     HemisphereLight: class extends Obj { constructor(sky, ground, i) { super(); Object.assign(this, { sky, ground, i }); } },
+    PointLight: class extends Obj { constructor(color, i, distance, decay) { super(); Object.assign(this, { color, i, distance, decay, intensity: i }); } },
     DirectionalLight: class extends Obj {
       constructor(color, i) {
         super(); Object.assign(this, { color, i });
@@ -167,7 +168,9 @@ export function fakeTHREE() {
     Scene: class extends Obj {},
     BackSide: 1, DoubleSide: 2, FrontSide: 0,
     AdditiveBlending: 2, SRGBColorSpace: "srgb",
-    CanvasTexture: undefined
+    // Sem document em node: makeCanvasTexture retorna null e os
+    // materiais caem para cor sólida (mesma contagem de meshes).
+    CanvasTexture: class { constructor(canvas) { this.canvas = canvas; } }
   };
 }
 

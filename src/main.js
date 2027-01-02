@@ -32,6 +32,10 @@ if (window.__fcLoadTimer) clearTimeout(window.__fcLoadTimer);
 // Novo jogo (botão de reset e tela inicial): mesmo reset com
 // confirmação existente — apaga o progresso salvo e recarrega.
 const requestNewGame = () => {
+  if (save.demo) {
+    ui.toast("Você está na demo. Saia da demo para mexer no seu progresso real.");
+    return;
+  }
   if (confirm("Resetar o jogo? O progresso salvo será apagado.")) {
     save.reset();
     location.reload();

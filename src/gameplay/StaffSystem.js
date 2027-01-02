@@ -69,12 +69,12 @@ export function sanitizeAutomationConfig(raw) {
 // Posto de cada funcionário (ao lado do ponto, fora do collider do
 // pad): operador a oeste do depósito, expedidor a leste da expedição.
 export function staffPost(role) {
-  // v29: pontas do apron central norte (perto do depósito/expedição e
+  // v31: pontas do corredor norte dentro do galpão (perto do depósito/expedição e
   // das estações, no caminho natural do jogador). Os postos v28
   // (sudoeste/sudeste, z~7) ficavam fora do quadro retrato do spawn.
   return role === "logistics"
-    ? { x: -6.6, z: -0.2 }
-    : { x: 6.6, z: -0.2 };
+    ? { x: -7.8, z: -1.4 }
+    : { x: 7.8, z: -1.4 };
 }
 // Ponto de trabalho (borda do pad, alcançável sem atravessar o collider).
 export function staffWorkPoint(role) {

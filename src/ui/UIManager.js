@@ -749,7 +749,28 @@ export class UIManager {
       credits.textContent =
         "Créditos: Fernanda, CEO e dona da Fernanda Care · Sidney, gerente " +
         "da fábrica · Ravena, segurança, fiscal de sonecas e moral da equipe.";
-      this.content.append(d, hint, toggle, rep, titleBtn, credits);
+      // Modo demo v31: vitrine completa sem tocar no progresso real.
+      const demoBtn = document.createElement("button");
+      demoBtn.type = "button";
+      demoBtn.className = "panel-action";
+      demoBtn.id = "demo-toggle";
+      const inDemo = this.save.demo === true;
+      demoBtn.innerHTML = iconLabel(
+        "factory",
+        inDemo
+          ? "Sair da demo (voltar ao meu progresso)"
+          : "Ver fábrica completa (demo)", 20);
+      demoBtn.onclick = () => {
+        this.sound.unlock(); this.sound.click();
+        this.panel.classList.add("hidden");
+        if (inDemo) this.game?.exitDemo?.();
+        else this.game?.enterDemo?.();
+      };
+      const demoHint = document.createElement("p");
+      demoHint.textContent = inDemo
+        ? "Você está na demo: nada aqui é salvo por cima do seu progresso."
+        : "Demo de vitrine com a fábrica completa: seu progresso real fica guardado e nada é sobrescrito.";
+      this.content.append(d, hint, toggle, rep, demoBtn, demoHint, titleBtn, credits);
     } else {
       const d = document.createElement("p");
       d.textContent = "Sidney — gerente industrial";
@@ -1541,6 +1562,29 @@ export class UIManager {
     this._toastTimer = setTimeout(() => e.classList.remove("show"), 2200);
   }
 
+  // Banner discreto do modo demo v31 (sempre visível na demo, com
+  // saída de um toque de volta ao save real intacto).
+  showDemoBanner(onExit) {
+    this.hideDemoBanner();
+    const bar = document.createElement("div");
+    bar.id = "demo-banner";
+    const text = document.createElement("span");
+    text.textContent = "Modo demo — seu progresso real está guardado";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Sair da demo";
+    button.onclick = () => onExit?.();
+    bar.append(text, button);
+    document.querySelector("#game-root").append(bar);
+    this._demoBanner = bar;
+  }
+
+  hideDemoBanner() {
+    this._demoBanner?.remove?.();
+    this._demoBanner = null;
+    document.querySelector("#demo-banner")?.remove?.();
+  }
+
   // Aviso de atualização do service worker: nunca troca recursos no meio
   // da sessão; o jogador recarrega quando quiser (autosave protege).
   showUpdateNotice(onReload) {
@@ -1585,6 +1629,8 @@ export class UIManager {
         `frame ${(d.frameTimeMs || 0).toFixed(1)} ms`,
         `draw ${d.drawCalls ?? "—"} · tri ${d.triangles ?? "—"}`,
         `dpr ${d.dpr ?? "—"} · webgl ${d.webgl || "—"}`,
+        `qualidade ${d.qualityLabel || d.qualityLevel || "—"} · janela ${d.qualityWindowFps ?? "—"} fps`,
+        `cutaway ${d.cutawayInside ? "dentro" : "fora"} · parede sul ${d.southWallOpacity ?? "—"}${d.demo ? " · DEMO" : ""}`,
         `comp ${d.components ?? "—"} · acab ${d.finished ?? "—"}${d.starved ? " · FAMINTO" : ""}`
       ];
       el.textContent = lines.join("\n");

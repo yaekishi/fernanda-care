@@ -23,4 +23,20 @@ export class Lighting {
     if (sun.target) scene.add(sun.target);
     this.sun = sun;
   }
+
+  // Qualidade adaptativa v31: reduz/desliga sombras antes de qualquer
+  // geometria. Trocar o tamanho do mapa exige descartar o mapa atual.
+  setShadowQuality({ shadows = true, shadowMapSize = 1024 } = {}) {
+    const sun = this.sun;
+    if (!sun) return;
+    sun.castShadow = shadows !== false;
+    if (sun.shadow?.mapSize?.set &&
+        sun.shadow.mapSize.x !== shadowMapSize) {
+      sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+      if (sun.shadow.map) {
+        sun.shadow.map.dispose?.();
+        sun.shadow.map = null;
+      }
+    }
+  }
 }

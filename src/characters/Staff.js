@@ -16,45 +16,132 @@ import { staffRoleOf, staffPost } from "../gameplay/StaffSystem.js";
 // Rig de funcionário: uniforme da cor dada, capacete/boné da mesma
 // cor, pele, calça azul-marinho, botas escuras e prop na mão direita
 // (caixa de ferramentas/componentes ou prancheta).
+export const WORKER_BOUNDS = { width: 1.15, height: 2.5, depth: 0.85 };
+
 export function buildWorkerRig(T, { color, prop = "toolbox", propColor = 0xd94f4f }) {
   const material = getVertexColorMaterial(T);
   const root = new T.Group();
   const body = new T.Group();
-  const addPart = (geo, hex, x, y, z, parent = body) => {
+  const detailNames = [];
+  const addPart = (geo, hex, x, y, z, parent = body, name = "") => {
     const mesh = new T.Mesh(paintGeometry(T, geo, hex), material);
     mesh.position.set(x, y, z);
+    if (name) { mesh.name = name; detailNames.push(name); }
     parent.add(mesh);
     return mesh;
   };
-  // Tronco + cabeça + capacete fundidos em 1 mesh; pernas articuladas
-  // abaixo (pés no chão, balanço ao andar — v26).
-  addPart(new T.BoxGeometry(0.54, 0.3, 0.38), 0x22365c, 0, 0.92, 0);
-  addPart(new T.CapsuleGeometry(0.42, 0.62, 4, 8), color, 0, 1.28, 0);
-  addPart(new T.SphereGeometry(0.34, 12, 10), 0xf2b183, 0, 2.02, 0);
+  const skin = 0xf2b183;
+  // Tronco/cabeça/capacete detalhados fundidos em 1 mesh (vertex
+  // colors); pernas/braços articulados abaixo.
+  addPart(new T.BoxGeometry(0.54, 0.3, 0.38), 0x22365c, 0, 0.92, 0, body, "quadril");
+  addPart(new T.CapsuleGeometry(0.42, 0.6, 3, 9), color, 0, 1.3, 0, body, "uniforme-tronco");
+  // Colete/faixas refletivas + cinto + crachá + bolsos.
+  addPart(new T.CylinderGeometry(0.44, 0.45, 0.13, 14), 0xe8f2f5, 0, 1.42, 0, body, "faixa-refletiva");
+  addPart(new T.CylinderGeometry(0.44, 0.45, 0.13, 14), 0xe8f2f5, 0, 1.14, 0, body, "faixa-refletiva");
+  addPart(new T.CylinderGeometry(0.43, 0.44, 0.14, 14), 0x263344, 0, 0.98, 0, body, "cinto");
+  addPart(new T.BoxGeometry(0.16, 0.22, 0.05), 0xffffff, 0.2, 1.58, 0.4, body, "cracha");
+  addPart(new T.BoxGeometry(0.16, 0.07, 0.055), 0x2fb3e8, 0.2, 1.66, 0.4, body, "cracha-foto");
+  for (const sx of [-1, 1]) {
+    addPart(new T.BoxGeometry(0.2, 0.24, 0.07), color, sx * 0.24, 1.02, 0.38, body, "bolso-uniforme");
+    const fold = addPart(new T.BoxGeometry(0.05, 0.5, 0.05), 0x263344, sx * 0.4, 1.3, 0.16, body, "dobra-uniforme");
+    fold.rotation.z = sx * 0.1;
+  }
+  // Cabeça: rosto completo em geometria (olhos/sobrancelhas/nariz/boca/
+  // orelhas), cabelo sob o capacete.
+  const skull = addPart(new T.SphereGeometry(0.34, 13, 9), skin, 0, 2.02, 0, body, "cabeca");
+  skull.scale.set(0.96, 1.02, 0.98);
+  for (const sx of [-1, 1]) {
+    addPart(new T.SphereGeometry(0.05, 10, 8), 0xffffff, sx * 0.13, 2.06, 0.31, body, "olho-branco");
+    addPart(new T.SphereGeometry(0.032, 9, 7), 0x263344, sx * 0.13, 2.06, 0.35, body, "olho");
+    const brow = addPart(new T.BoxGeometry(0.13, 0.04, 0.03), 0x3a2a1c, sx * 0.13, 2.18, 0.32, body, "sobrancelha");
+    brow.rotation.z = sx * -0.12;
+    addPart(new T.SphereGeometry(0.065, 10, 8), 0xf2a0a0, sx * 0.22, 1.94, 0.27, body, "bochecha");
+    const ear = addPart(new T.SphereGeometry(0.085, 10, 8), skin, sx * 0.33, 2.0, 0, body, "orelha");
+    ear.scale.set(0.45, 0.8, 0.65);
+    const sideHair = addPart(new T.CapsuleGeometry(0.09, 0.22, 4, 9), 0x3a2a1c,
+      sx * 0.3, 1.94, -0.1, body, "cabelo-lateral");
+    sideHair.rotation.z = sx * 0.12;
+  }
+  const nose = addPart(new T.SphereGeometry(0.06, 10, 8), 0xe89a6b, 0, 1.97, 0.34, body, "nariz");
+  nose.scale.set(0.8, 1.15, 0.9);
+  const mouth = addPart(new T.TorusGeometry(0.09, 0.022, 8, 14, Math.PI), 0xb84a3a,
+    0, 1.88, 0.31, body, "boca");
+  mouth.rotation.z = Math.PI;
+  addPart(new T.CapsuleGeometry(0.24, 0.18, 3, 9), 0x3a2a1c, 0, 1.9, -0.27, body, "cabelo-nuca");
+  // Capacete da cor da função: casco, crista, aba e alça.
   const helmet = addPart(
-    new T.SphereGeometry(0.38, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    color, 0, 2.14, 0);
-  helmet.scale.y = 0.85;
+    new T.SphereGeometry(0.39, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    color, 0, 2.16, 0, body, "capacete-casco");
+  helmet.scale.y = 0.9;
+  addPart(new T.BoxGeometry(0.12, 0.11, 0.62), color, 0, 2.46, -0.02, body, "capacete-crista");
+  addPart(new T.CylinderGeometry(0.45, 0.47, 0.06, 18), color, 0, 2.2, 0, body, "capacete-aba");
+  addPart(new T.BoxGeometry(0.52, 0.05, 0.24), color, 0, 2.18, 0.44, body, "capacete-aba-frontal");
   root.add(body);
   mergeByMaterial(T, body, { castShadow: true, receiveShadow: false });
 
-  // Braços articulados no ombro (balanço ao andar); prop fundido no
-  // braço direito.
+  // Braços articulados: manga com faixa, antebraço, mão com dedos;
+  // prop detalhado fundido no braço direito.
   const mkArm = (side, withProp) => {
     const pivot = new T.Group();
     pivot.position.set(0.5 * side, 1.58, 0);
     const arm = new T.Mesh(
-      paintGeometry(T, new T.CapsuleGeometry(0.13, 0.52, 3, 7), color), material);
-    arm.position.y = -0.34;
+      paintGeometry(T, new T.CapsuleGeometry(0.14, 0.5, 3, 9), color), material);
+    arm.position.y = -0.32;
+    arm.name = "braco-manga";
+    detailNames.push(arm.name);
     pivot.add(arm);
+    const band = new T.Mesh(
+      paintGeometry(T, new T.CylinderGeometry(0.15, 0.16, 0.12, 11), 0xe8f2f5), material);
+    band.position.y = -0.52;
+    pivot.add(band);
+    const hand = new T.Mesh(
+      paintGeometry(T, new T.SphereGeometry(0.11, 11, 9), skin), material);
+    hand.position.set(0, -0.72, 0.02);
+    hand.scale.set(0.85, 1.1, 0.6);
+    hand.name = "mao";
+    detailNames.push(hand.name);
+    pivot.add(hand);
+    for (let f = 0; f < 4; f++) {
+      const finger = new T.Mesh(
+        paintGeometry(T, new T.CapsuleGeometry(0.028, 0.07, 3, 7), skin), material);
+      finger.position.set((f - 1.5) * 0.048, -0.86, 0.03);
+      pivot.add(finger);
+    }
     if (withProp) {
-      const geo = prop === "clipboard"
-        ? new T.BoxGeometry(0.36, 0.48, 0.05)
-        : new T.BoxGeometry(0.42, 0.26, 0.24);
-      const propMesh = new T.Mesh(paintGeometry(T, geo, propColor), material);
-      propMesh.position.set(0, -0.78, 0.1);
-      if (prop === "clipboard") propMesh.rotation.x = -0.5;
-      pivot.add(propMesh);
+      if (prop === "clipboard") {
+        const board = new T.Mesh(
+          paintGeometry(T, new T.BoxGeometry(0.38, 0.5, 0.05), 0x8a6f4d), material);
+        board.position.set(0, -0.82, 0.14);
+        board.rotation.x = -0.5;
+        board.name = "prancheta";
+        detailNames.push(board.name);
+        pivot.add(board);
+        const paper = new T.Mesh(
+          paintGeometry(T, new T.BoxGeometry(0.32, 0.42, 0.02), propColor), material);
+        paper.position.set(0, -0.8, 0.19);
+        paper.rotation.x = -0.5;
+        pivot.add(paper);
+        const clip = new T.Mesh(
+          paintGeometry(T, new T.BoxGeometry(0.16, 0.07, 0.04), 0x263344), material);
+        clip.position.set(0, -0.6, 0.24);
+        clip.rotation.x = -0.5;
+        pivot.add(clip);
+      } else {
+        const boxMesh = new T.Mesh(
+          paintGeometry(T, new T.BoxGeometry(0.44, 0.28, 0.26), propColor), material);
+        boxMesh.position.set(0, -0.86, 0.1);
+        boxMesh.name = prop === "crate" ? "caixa-componentes" : "caixa-ferramentas";
+        detailNames.push(boxMesh.name);
+        pivot.add(boxMesh);
+        const lid = new T.Mesh(
+          paintGeometry(T, new T.BoxGeometry(0.47, 0.08, 0.29), 0x263344), material);
+        lid.position.set(0, -0.7, 0.1);
+        pivot.add(lid);
+        const handle = new T.Mesh(
+          paintGeometry(T, new T.TorusGeometry(0.13, 0.03, 8, 14, Math.PI), 0x263344), material);
+        handle.position.set(0, -0.66, 0.1);
+        pivot.add(handle);
+      }
     }
     root.add(pivot);
     mergeByMaterial(T, pivot, { castShadow: false, receiveShadow: false });
@@ -62,24 +149,44 @@ export function buildWorkerRig(T, { color, prop = "toolbox", propColor = 0xd94f4
   };
   const armL = mkArm(-1, false);
   const armR = mkArm(1, true);
-  // Pernas com pivô no quadril (calça + bota fundidas por perna).
+  // Pernas: calça com bolso/faixa + bota com solado/biqueira.
   const mkLeg = side => {
     const pivot = new T.Group();
     pivot.position.set(0.17 * side, 0.92, 0);
     const leg = new T.Mesh(
-      paintGeometry(T, new T.CapsuleGeometry(0.15, 0.52, 3, 7), 0x22365c), material);
+      paintGeometry(T, new T.CapsuleGeometry(0.16, 0.5, 3, 9), 0x22365c), material);
     leg.position.y = -0.42;
+    leg.name = "calca";
+    detailNames.push(leg.name);
     pivot.add(leg);
+    const pocket = new T.Mesh(
+      paintGeometry(T, new T.BoxGeometry(0.07, 0.24, 0.28), 0x1a2c4a), material);
+    pocket.position.set(0.17 * side, -0.36, 0.02);
+    pivot.add(pocket);
+    const stripe = new T.Mesh(
+      paintGeometry(T, new T.CylinderGeometry(0.17, 0.18, 0.11, 11), 0xe8f2f5), material);
+    stripe.position.y = -0.72;
+    pivot.add(stripe);
     const boot = new T.Mesh(
-      paintGeometry(T, new T.BoxGeometry(0.26, 0.14, 0.42), 0x263344), material);
-    boot.position.set(0, -0.85, 0.06);
+      paintGeometry(T, new T.SphereGeometry(0.17, 11, 9), 0x263344), material);
+    boot.position.set(0, -0.88, 0.08);
+    boot.scale.set(0.9, 0.6, 1.3);
+    boot.name = "bota";
+    detailNames.push(boot.name);
     pivot.add(boot);
+    const sole = new T.Mesh(
+      paintGeometry(T, new T.BoxGeometry(0.32, 0.09, 0.5), 0x141e2a), material);
+    sole.position.set(0, -0.95, 0.07);
+    pivot.add(sole);
     root.add(pivot);
     mergeByMaterial(T, pivot, { castShadow: false, receiveShadow: false });
     return pivot;
   };
   const legL = mkLeg(-1);
   const legR = mkLeg(1);
+  (root.userData ??= {}).detailNames = detailNames;
+  root.userData.detailCount = detailNames.length;
+  root.userData.bounds = { ...WORKER_BOUNDS };
   return { root, armL, armR, legL, legR, phase: Math.random() * 6 };
 }
 

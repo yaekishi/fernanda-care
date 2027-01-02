@@ -1,10 +1,10 @@
 // VS06-C2: depósito (componentes) e expedição (produto acabado) como
 // pontos físicos no mapa. Constantes e proximidade são lógica pura
 // (testável em node); a classe só monta a cena com o THREE injetado.
-// Posições livres da grade de estações (x -4.8..4.95) e do spawn (0,5.6):
-// depósito a oeste, expedição a leste, ambos ao sul do galpão.
-export const DEPOT_POINT = { id: "depot", label: "Depósito", x: -9.5, z: 4.2, radius: 4.4, halfWidth: 1.85, halfDepth: 1.4 };
-export const SHIPPING_POINT = { id: "shipping", label: "Expedição", x: 9.5, z: 5.2, radius: 4.4, halfWidth: 1.85, halfDepth: 1.4 };
+// v31: dentro do galpão — recebimento/depósito a oeste da grade de
+// estações, expedição a leste, com corredores laterais livres.
+export const DEPOT_POINT = { id: "depot", label: "Depósito", x: -10.8, z: 4.2, radius: 4.4, halfWidth: 1.85, halfDepth: 1.4 };
+export const SHIPPING_POINT = { id: "shipping", label: "Expedição", x: 10.8, z: 5.2, radius: 4.4, halfWidth: 1.85, halfDepth: 1.4 };
 // v28: alcance medido da BORDA da plataforma (retângulo), não do
 // centro — playtest: botão só pelo leste/sudeste, não pelo
 // sul/sudoeste junto às pilhas. Agora todos os lados alcançam igual.

@@ -23,6 +23,8 @@ import { StaffAgents } from "../gameplay/StaffSystem.js";
 import { TeamVisuals } from "../characters/TeamVisuals.js";
 import { objectiveTarget } from "../gameplay/Objective.js";
 import { isFreshState } from "../save/SaveSchema.js";
+import { buildDemoState, isDemoRequest } from "../save/DemoSave.js";
+import { AdaptiveQuality } from "../rendering/AdaptiveQuality.js";
 
 export class Game {
   constructor({ canvas, save, ui, input }) {
@@ -55,6 +57,12 @@ export class Game {
     this.teamVisuals = new TeamVisuals(THREE, this.manager, this.worldMaterials);
     this.maintainerVisuals = this.teamVisuals.maintainers;
     this.staffVisuals = this.teamVisuals.staff;
+    // Qualidade adaptativa v31 (começa na alta, pixelRatio até 2).
+    this.adaptiveQuality = new AdaptiveQuality({
+      devicePixelRatio: typeof devicePixelRatio !== "undefined"
+        ? devicePixelRatio : 2
+    });
+    this._applyQualityLevel();
     this.debugColliderGroup = null;
     this.debugPlayerCircle = null;
     this.loop = new GameLoop(dt => this.update(dt), () => this.render());
@@ -99,13 +107,18 @@ export class Game {
       if (isNearFernanda(this.player.root.position)) {
         this.ui.open("missions");
       } else {
-        this.ui.toast("A Fernanda está na praça do escritório, a oeste. Chegue perto para falar com ela.");
+        this.ui.toast("A Fernanda está no escritório, no canto noroeste do galpão. Chegue perto para falar com ela.");
       }
     });
   }
 
   start() {
     this.save.load();
+    // Modo demo (?demo=completo): vitrine em memória, save real
+    // guardado intacto e escrita bloqueada (SaveManager.enterDemo).
+    const demoRequested = typeof location !== "undefined" &&
+      isDemoRequest(location.search);
+    if (demoRequested) this.save.enterDemo(buildDemoState());
     this.save.startAutosave();
     this.save.attachLifecycle();
     this.environment.build();
@@ -117,9 +130,13 @@ export class Game {
     this.ravena.build();
     this.fernanda.build();
     this.camera.update(0);
+    this.world.update(0, this.player.root.position, this.camera.camera.position);
     this.resize();
     // Offline C2: processa e persiste antes do toast resumo.
-    const offline = this.production.applyOffline(Date.now());
+    // Na demo não há offline (vitrine nasce pronta, sem tocar no real).
+    const offline = this.save.demo
+      ? { units: 0, faults: [] }
+      : this.production.applyOffline(Date.now());
     // VS09: contrato só expira em tempo de jogo; ao reabrir, processa
     // uma vez se o gameTime salvo já passou do prazo (ausência não
     // avança o prazo, então normalmente não expira aqui).
@@ -136,7 +153,10 @@ export class Game {
     // VS11 primeira sessão: tela inicial só em save novo (quem tem
     // progresso entra direto; tela inicial volta pelo Configurações).
     // Boas-vindas da Fernanda uma única vez, após o Continuar.
-    if (isFreshState(this.save.state)) {
+    if (this.save.demo) {
+      this.ui.showDemoBanner(() => this.exitDemo());
+      this.ui.toast("Modo demo: fábrica completa de vitrine. Seu progresso real está guardado.");
+    } else if (isFreshState(this.save.state)) {
       this.ui.showTitleScreen();
     } else {
       this.ui.showWelcomeIfNeeded();
@@ -152,6 +172,44 @@ export class Game {
     } else if (offline.faults?.length) {
       this.ui.toast("Uma estação falhou enquanto você estava fora e está parada.");
     }
+  }
+
+  // Entra na demo a partir do jogo (Configurações): troca o estado em
+  // memória e ressincroniza estações/equipe/UI. Save real intacto.
+  enterDemo() {
+    if (this.save.demo) return false;
+    if (!this.save.enterDemo(buildDemoState())) return false;
+    this._afterStateSwap();
+    this.ui.showDemoBanner(() => this.exitDemo());
+    this.ui.toast("Modo demo: fábrica completa de vitrine. Seu progresso real está guardado.");
+    return true;
+  }
+
+  exitDemo() {
+    if (!this.save.exitDemo()) return false;
+    this._afterStateSwap();
+    this.ui.hideDemoBanner();
+    this.ui.toast("Você voltou ao seu progresso real.");
+    return true;
+  }
+
+  _afterStateSwap() {
+    this.production.acc = 0;
+    this.maintainerAgents.agents.clear();
+    this.staffAgents.agents.clear();
+    this.syncStations();
+    this.teamVisuals.sync(this.save.state);
+    this.ui.refresh(this.save.state);
+    this.stockPoints.setLevels(
+      this.save.state.components, this.save.state.finished,
+      this.production.getComponentCapacity());
+  }
+
+  _applyQualityLevel() {
+    const level = this.adaptiveQuality.level;
+    this.renderer.setPixelRatio(this.adaptiveQuality.pixelRatio);
+    this.lighting.setShadowQuality(level);
+    this.effects.setDensity(level.effectsDensity);
   }
 
   // Estações 3D + colliders dinâmicos sempre em sincronia; jogador é
@@ -206,18 +264,20 @@ export class Game {
       this.ui.updateFernandaBubble(null, "");
       this.ui.updateObjectiveIndicator(null, 0, "", null);
       this.camera.update(dt);
+      this.world.update(dt, this.player.root.position, this.camera.camera.position);
       return;
     }
     this.player.update(dt, this.input.vector);
     if (this.debugPlayerCircle) {
       this.debugPlayerCircle.position.set(this.player.root.position.x, 0, this.player.root.position.z);
     }
-    this.ravena.update(dt, this.player.root.position, this.player.root.rotation.y);
+    this.ravena.update(dt, this.player.root.position, this.player.root.rotation.y, this.collision);
     this.fernanda.update(dt, this.player.root.position);
     this.environment.update(dt);
     this.effects.update(dt);
     this._updateFernandaBubble();
     this.camera.update(dt);
+    this.world.update(dt, this.player.root.position, this.camera.camera.position);
     this.production.update(dt);
     this.maintainerAgents.update(dt, this.production, this.collision);
     this.staffAgents.update(dt, this.production, this.collision);
@@ -330,6 +390,12 @@ export class Game {
 
   render() {
     this.renderer.render(this.manager.scene, this.camera.camera);
+    // Qualidade adaptativa: alimenta o frame medido e aplica a troca
+    // de nível (pixelRatio/sombras/efeitos) quando a histerese decide.
+    if (this.renderer.frameTimeMs > 0) {
+      this.adaptiveQuality.feed(this.renderer.frameTimeMs, performance.now());
+      if (this.adaptiveQuality.changed) this._applyQualityLevel();
+    }
   }
 
   resize() {
@@ -394,7 +460,15 @@ export class Game {
       contractBonusRatio: this.production.getContractBonusBreakdown().bonusRatio,
       campaign: this.production.getActiveCampaign()?.id || null,
       campaignSecondsLeft: this.production.campaignSecondsLeft(),
-      tutorialWelcomeSeen: this.save.state.tutorialWelcomeSeen === true
+      tutorialWelcomeSeen: this.save.state.tutorialWelcomeSeen === true,
+      // v31: qualidade adaptativa, cutaway e demo no diagnóstico.
+      qualityLevel: this.adaptiveQuality.level.id,
+      qualityLabel: this.adaptiveQuality.level.label,
+      qualityWindowFps: Math.round(this.adaptiveQuality.lastWindowFps),
+      cutawayInside: this.world.cutaway?.inside ?? null,
+      southWallOpacity: this.world.cutaway
+        ? Math.round(this.world.cutaway.southOpacity * 100) / 100 : null,
+      demo: this.save.demo === true
     };
   }
 }

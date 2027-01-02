@@ -22,6 +22,9 @@ export function mergeByMaterial(T, root, { castShadow = false, receiveShadow = t
   const kept = [];
   const collect = (obj, parentMatrix) => {
     for (const child of [...(obj.children || [])]) {
+      // Grupo marcado noMerge (ex.: parede sul/teto do cutaway v31):
+      // subárvore inteira fica fora do merge estático.
+      if (!child.isMesh && child.userData?.noMerge) continue;
       if (child.isMesh && child.geometry && !child.userData?.noMerge) {
         const geo = child.geometry.toNonIndexed
           ? child.geometry.toNonIndexed()
