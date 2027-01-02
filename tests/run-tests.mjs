@@ -89,8 +89,8 @@ const uiStub = { refresh() {} };
 
 // ---------- identidade / BUILD_ID ----------
 test("BUILD_ID formato e label", () => {
-  assert.match(BUILD_ID, /^VS06-v28-\d{8}$/);
-  assert.equal(BUILD_LABEL, "VS06 · v28");
+  assert.match(BUILD_ID, /^VS06-v29-\d{8}$/);
+  assert.equal(BUILD_LABEL, "VS06 · v29");
   assert.equal(GAME.buildId, BUILD_ID);
   assert.equal(GAME.version, undefined);
 });
@@ -3996,6 +3996,61 @@ test("v28 marcador fora do reset e poste vertical", async () => {
   assert.ok(props.includes("CylinderGeometry(.14,.18,3.6,10)"),
     "poste grosso vertical");
   assert.ok(!/poste[^;]*rotation/.test(props), "poste sem inclinação");
+});
+
+test("v29 equipe visível no quadro retrato + poste livre do carro", async () => {
+  // Regressão do defeito v26-v28: rigs existiam mas os postos sudoeste
+  // ficavam fora do quadro. Projeção pura replicando a câmera real
+  // (retrato fov 40, zoom 27*0.88, offset y/z do CameraController).
+  const { maintainerPost } = await import("../src/gameplay/MaintenanceSystem.js");
+  const { staffPost, StaffAgents } = await import("../src/gameplay/StaffSystem.js");
+  const { CAR_SPOTS, POLE_SPOTS } = await import("../src/world/Collision.js");
+  const project = (player, pt) => {
+    const zoom = 27 * 0.88;
+    const cam = { x: player.x, y: zoom * 0.72, z: player.z + zoom * 0.82 };
+    const fwd = norm3(player.x - cam.x, 1 - cam.y, player.z - cam.z);
+    const right = norm3(fwd.z, 0, -fwd.x); // cross(fwd, up) normalizado (y=0)
+    const up = cross3(right, fwd);
+    const d = { x: pt.x - cam.x, y: 1.2 - cam.y, z: pt.z - cam.z };
+    const cz = dot3(d, fwd), cx = dot3(d, right), cy = dot3(d, up);
+    const tanF = Math.tan(40 * Math.PI / 360), aspect = 390 / 844;
+    return { x: cx / (cz * tanF * aspect), y: cy / (cz * tanF), cz };
+  };
+  const norm3 = (x, y, z) => { const l = Math.hypot(x, y, z); return { x: x / l, y: y / l, z: z / l }; };
+  const cross3 = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+  const dot3 = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const inFrame = ndc => ndc.cz > 0 && Math.abs(ndc.x) <= 0.95 && Math.abs(ndc.y) <= 0.95;
+  const world = new CollisionWorld();
+  // Os 3 manutentores do playtest no quadro já do spawn.
+  for (let i = 0; i < 3; i++) {
+    const post = maintainerPost(i);
+    assert.ok(Math.abs(post.x) <= 6.25 && post.z === -1.6, "posto central norte");
+    assert.ok(inFrame(project({ x: 0, z: 5.6 }, post)),
+      `manutentor ${i} no quadro do spawn: ${JSON.stringify(project({ x: 0, z: 5.6 }, post))}`);
+    assert.ok(!collides(post.x, post.z, 0.45, world.all), "posto livre");
+  }
+  // Staff visível de onde o jogador trabalha (sul do depósito/expedição).
+  assert.ok(inFrame(project({ x: -9.5, z: 7.5 }, staffPost("logistics"))), "operador no quadro do depósito");
+  assert.ok(inFrame(project({ x: 9.5, z: 8.5 }, staffPost("shipper"))), "expedidor no quadro da expedição");
+  for (const role of ["logistics", "shipper"]) {
+    const post = staffPost(role);
+    assert.ok(!collides(post.x, post.z, 0.45, world.all), `posto ${role} livre`);
+  }
+  // Operador sai do posto novo, chega ao depósito e compra (caminho real).
+  const agents = new StaffAgents();
+  let bought = 0;
+  const production = {
+    state: { staff: [{ id: "logistics-1", role: "logistics" }], components: 0 },
+    getAutomationConfig: () => ({ minComponents: 200, maxBudgetPerBuy: 900, contractPriority: false }),
+    operatorBuyRound: () => { bought++; production.state.components = 300; return { ok: true, lots: 3, spent: 900 }; },
+    ui: {}
+  };
+  for (let i = 0; i < 60 * 20 && !bought; i++) agents.update(1 / 60, production, world);
+  assert.equal(bought, 1, "operador chegou e comprou a partir do posto central");
+  // Poste leste livre: nenhum carro sobreposto a poste.
+  for (const poleX of POLE_SPOTS) for (const carX of CAR_SPOTS) {
+    assert.ok(Math.abs(poleX - carX) > 2.2, `poste ${poleX} longe do carro ${carX}`);
+  }
 });
 
 await Promise.all(pending);

@@ -72,11 +72,14 @@ export class MaintainerVisuals {
         rig.armR.rotation.x = -0.9 + Math.cos(rig.phase) * 0.25;
         rig.root.position.y = -0.05 + Math.sin(rig.phase * 2) * 0.02;
       } else {
-        rig.armL.rotation.x *= 0.85;
-        rig.armR.rotation.x *= 0.85;
+        // Idle vivo (v29): balanço suave de braços/respiração no posto,
+        // para ler como pessoa esperando, não estátua.
+        rig.phase += dt * 2.2;
+        rig.armL.rotation.x = Math.sin(rig.phase) * 0.12;
+        rig.armR.rotation.x = Math.sin(rig.phase + Math.PI) * 0.12;
         if (rig.legL) rig.legL.rotation.x *= 0.85;
         if (rig.legR) rig.legR.rotation.x *= 0.85;
-        rig.root.position.y = 0;
+        rig.root.position.y = Math.abs(Math.sin(rig.phase)) * 0.02;
       }
     }
   }

@@ -1,4 +1,4 @@
-import { FENCE, TREE_SPOTS, PALLET_SPOTS } from "./Collision.js";
+import { FENCE, TREE_SPOTS, PALLET_SPOTS, CAR_SPOTS, POLE_SPOTS } from "./Collision.js";
 
 // Props v26: cerca perimetral fechada desenhada a partir das MESMAS
 // constantes da colisão (FENCE), árvores de TREE_SPOTS (fora dos
@@ -67,7 +67,7 @@ export class Props {
     hedge(2.2,58,FENCE.maxX+2.4,-2);
     // Light poles with visible lamp heads
     // Postes retos, proporcionais e com base assentada (v27).
-    for(let x of [-24,-8,8,24]){
+    for(let x of POLE_SPOTS){
       // v28: poste grosso, base larga e travessa simétrica — leitura
       // vertical inequívoca (playtest viu o leste/sul "inclinado").
       add(new T.CylinderGeometry(.5,.62,.36,12),this.m.concrete,x,.18,19);
@@ -77,8 +77,8 @@ export class Props {
       add(new T.BoxGeometry(.42,.2,.42),this.m.yellow,x+.42,3.82,19);
     }
     // Roadside parking bay markings and stylized parked vehicles
-    for(let i=0;i<3;i++){
-      const x=15+i*4.2,z=20;
+    for(let i=0;i<CAR_SPOTS.length;i++){
+      const x=CAR_SPOTS[i],z=20;
       add(new T.BoxGeometry(3.2,.08,5.2),this.m.concrete,x,.04,z);
       const car=new T.Group();
       add(new T.BoxGeometry(2.2,.85,3.8),i===1?this.m.blue:this.m.coral,0,.65,0,car);

@@ -1,5 +1,19 @@
 # Development Status
 
+## v29 corretiva — equipe invisível (local, NÃO publicada)
+Build `VS06-v29-20270102`. Causa raiz provada por harness com THREE
+real + save do playtest + câmera retrato: os 3 rigs existiam íntegros,
+mas os postos sudoeste (-14,6..-10,8, z=10,6) ficavam fora do quadro
+do spawn/estações/expedição (NDC x -3 a -6). Postos movidos para o
+apron central norte (manutentores z=-1,6 centro→fora; operador/
+expedidor ±6,6/-0,2): 3/3 no quadro já do spawn. Idle vivo no posto.
+Poste leste "inclinado" era carro estacionado em cima dele (23,4,20
+sobre o poste 24,19): CAR_SPOTS/POLE_SPOTS fonte única, carros longe.
+129 testes verdes (novo: projeção de câmera + caminho do operador +
+poste×carro); cena 134 meshes/55,7k tri. Relatório:
+`~/workspace/goals/jogo-fernanda-care/hidden_files/relatorio-v29.md`.
+NÃO é aprovação visual no iPhone; publicação agrupada depois.
+
 ## v28 corretiva — playtest v27 (local, NÃO publicada)
 Build `VS06-v28-20270102`. Fernanda na praça aberta ao sul do
 escritório (raio 5,4, balão+botão na mesma condição, clique nela

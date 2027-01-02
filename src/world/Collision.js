@@ -19,6 +19,10 @@ export const FENCE = { minX: -28, maxX: 28, minZ: -28, maxZ: 24 };
 // a oeste): fonte única para visual (Props) e collider de tronco.
 // Paletes decorativos (fonte única visual+colisão, v27).
 export const PALLET_SPOTS = [[-24, 8.5], [-19.4, 8.5]];
+// Carros estacionados (v29): longe do poste leste x=24 — o carro em
+// 23.4 nascia EM CIMA do poste e lia como "poste inclinado".
+export const CAR_SPOTS = [13.8, 17.6, 21.4];
+export const POLE_SPOTS = [-24, -8, 8, 24];
 
 export const TREE_SPOTS = [
   [-25, -24], [-14, -25], [24, -25], [26, -14], [-26, -14],
@@ -99,9 +103,9 @@ function buildStaticColliders() {
     list.push(aabb(x, z, 0.45, 0.45, "arvore"));
   }
   // Carros estacionados.
-  for (let i = 0; i < 3; i++) list.push(aabb(15 + i * 4.2, 20, 1.1, 1.9, "carro"));
+  for (const x of CAR_SPOTS) list.push(aabb(x, 20, 1.1, 1.9, "carro"));
   // Postes de luz.
-  for (const x of [-24, -8, 8, 24]) list.push(aabb(x, 19, 0.2, 0.2, "poste"));
+  for (const x of POLE_SPOTS) list.push(aabb(x, 19, 0.2, 0.2, "poste"));
   // Cerca perimetral fechada (4 lados, espelha o visual de Props.js a
   // partir de FENCE): sem portão, sem abertura invisível, sem parede
   // invisível — onde há cerca desenhada, há colisão, e vice-versa.
