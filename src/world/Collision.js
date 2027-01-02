@@ -4,7 +4,9 @@
 // Props.js e a grade de estações de Buildings.js — se o cenário mudar,
 // atualizar aqui junto (testes cobrem spawn/corredores principais).
 
-export const PLAYER_RADIUS = 0.45;
+// v27: raio = largura visual do Sidney (tronco/braços ~0,56); com 0,45
+// metade do corpo clipava dentro da parede ao encostar.
+export const PLAYER_RADIUS = 0.56;
 export const WORLD_BOUND = 29;
 
 // Cerca perimetral v26: a cerca VISUAL (Props.js) e a colisão usam as
@@ -15,6 +17,9 @@ export const FENCE = { minX: -28, maxX: 28, minZ: -28, maxZ: 24 };
 
 // Árvores fora dos prédios (galpão recuado p/ norte na v26, escritório
 // a oeste): fonte única para visual (Props) e collider de tronco.
+// Paletes decorativos (fonte única visual+colisão, v27).
+export const PALLET_SPOTS = [[-24, 8.5], [-19.4, 8.5]];
+
 export const TREE_SPOTS = [
   [-25, -24], [-14, -25], [24, -25], [26, -14], [-26, -14],
   [-25, 14], [25, 12], [-26, 20], [24, -4], [-24, -3]
@@ -77,8 +82,11 @@ function buildStaticColliders() {
   list.push(aabb(-21.15, -8.6, 0.25, 2.2, "escritorio-oeste"));
   list.push(aabb(-13.85, -8.6, 0.25, 2.2, "escritorio-leste"));
   list.push(aabb(-17.5, -7.5, 1.7, 0.55, "mesa-fernanda"));
-  // Pallets de estoque (v24: fileira oeste, fora das baias de expansão).
-  for (let i = 0; i < 4; i++) list.push(aabb(-24 + i * 4.6, 8.5, 1.6, 1.1, "pallet"));
+  // Fernanda em pé na frente da mesa (v27): corpo sólido, sem atravessar.
+  list.push(aabb(-17.5, -6.0, 0.45, 0.45, "fernanda"));
+  // Pallets de estoque (v27: só os dois do extremo oeste; os do leste
+  // bloqueavam o caminho pátio→escritório e escondiam os manutentores).
+  for (const [x, z] of PALLET_SPOTS) list.push(aabb(x, z, 1.6, 1.1, "pallet"));
   // Tambores industriais (individuais: corredor entre eles continua aberto).
   for (let i = 0; i < 6; i++) {
     list.push(aabb(10 + (i % 3) * 2.1, 10 + Math.floor(i / 3) * 2.2, 0.48, 0.48, "tambor"));

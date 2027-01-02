@@ -57,7 +57,7 @@ export function createRig(T) {
   const arms = [];
   for (const sx of [-1, 1]) {
     const shoulder = new T.Group();
-    shoulder.position.set(sx * 0.56, 0.78, 0);
+    shoulder.position.set(sx * 0.5, 0.78, 0); // v27: dentro do raio 0,56
     torso.add(shoulder);
     add(paintGeometry(T, new T.CapsuleGeometry(0.15, 0.3, 3, 8), 0x1fc8a9), vc, sx * 0.05, -0.2, 0, shoulder);
     const forearm = add(paintGeometry(T, new T.CapsuleGeometry(0.12, 0.55, 3, 8), 0xf2b183), vc, sx * 0.08, -0.68, 0, shoulder);

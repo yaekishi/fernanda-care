@@ -7,7 +7,9 @@
 // (botão "Falar com a Fernanda") abre o painel de missões.
 import { mergeByMaterial, addOutline } from "../rendering/mergeStatic.js";
 
-export const FERNANDA_POS = { x: -17.5, z: -8.3 };
+// v27: na FRENTE da mesa, fora da projeção do telhado (antes atrás da
+// mesa, sob o telhado: mesa+telhado+parede a escondiam da câmera sul).
+export const FERNANDA_POS = { x: -17.5, z: -6.0 };
 export const FERNANDA_INTERACT_RADIUS = 3.6;
 export const OFFICE_POS = { x: -17.5, z: -8.6 };
 
@@ -102,6 +104,9 @@ export class Fernanda {
     if (this.parts.head) mergeByMaterial(this.T, this.parts.head, { castShadow: false, receiveShadow: false });
     mergeByMaterial(this.T, this.root, { castShadow: false, receiveShadow: false });
     this.root.position.set(FERNANDA_POS.x, 0, FERNANDA_POS.z);
+    // Rig pequeno e sempre relevante: sem frustum culling por bounding
+    // sphere das peças fundidas (nunca some ao girar/aproximar a câmera).
+    this.root.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
     this.M.add(this.office);
     this.M.add(this.root);
   }

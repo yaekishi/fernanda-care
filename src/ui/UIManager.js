@@ -139,8 +139,9 @@ export class UIManager {
       el.classList.add("hidden");
       return;
     }
-    const x = Math.max(86, Math.min(window.innerWidth - 86, screen.x));
-    const y = Math.max(132, Math.min(window.innerHeight - 150, screen.y));
+    // v27: faixa central livre — nunca sob joystick/botões laterais.
+    const x = Math.max(150, Math.min(window.innerWidth - 150, screen.x));
+    const y = Math.max(150, Math.min(window.innerHeight - 300, screen.y));
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     const arrow = document.querySelector("#objective-arrow");
@@ -1511,7 +1512,8 @@ export class UIManager {
     }
     if (bubble.textContent !== text) bubble.textContent = text;
     const x = Math.max(110, Math.min(window.innerWidth - 110, screen.x));
-    const y = Math.max(150, screen.y);
+    // Abaixo do HUD e acima dos botões contextuais, sem cobrir a Fernanda.
+    const y = Math.max(170, Math.min(window.innerHeight - 260, screen.y));
     bubble.style.left = `${x}px`;
     bubble.style.top = `${y}px`;
     bubble.classList.remove("hidden");

@@ -1,5 +1,22 @@
 # Development Status
 
+## v27 corretiva — playtest da v26 (local, NÃO publicada)
+Build `VS06-v27-20270102`. Fernanda invisível era ocultação (atrás da
+mesa, sob o telhado; rig provado correto com Three real): agora em pé
+na frente da mesa, fora do telhado, com collider próprio; paletes só
+no extremo oeste (PALLET_SPOTS). Funcionários: postos no pátio aberto,
+rig nasce no posto, frustumCulled=false nos rigs de equipe/Fernanda,
+sync garante N contratados = N rigs. PLAYER_RADIUS 0,45→0,56 (corpo
+visual) sem clipping na parede. Estações com silhueta física própria
+(braço montador, prensa, bancada eletrônica, anel de medição,
+prateleira), lâmpada esférica maior em todas, peça móvel por tipo
+congelando faminta. P2: marcador de objetivo na faixa central, postes
+retos/menores com base, raio depósito/expedição 4,4 (comprar dos 4
+lados). Sem sistema novo/economia/schema. 122 testes verdes; cena
+133 meshes/56,1k tri. Relatório:
+`~/workspace/goals/jogo-fernanda-care/hidden_files/relatorio-v27.md`.
+NÃO é aprovação visual no iPhone.
+
 ## v26 corretiva — playtest real da v25 (local, NÃO publicada)
 Build `VS06-v26-20270102`. Causa raiz principal: `mergeByMaterial`
 assava a matriz MUNDIAL das peças e recolocava o resultado sob o grupo

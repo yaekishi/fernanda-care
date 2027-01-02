@@ -4,7 +4,7 @@
 // de deslocamento/serviço vive em gameplay/MaintenanceSystem.js
 // (MaintainerAgents); aqui só apresentação: posição/rumo do agente,
 // balanço de braços ao andar e agachamento leve ao reparar.
-import { specialtyOf } from "../gameplay/MaintenanceSystem.js";
+import { specialtyOf, maintainerPost } from "../gameplay/MaintenanceSystem.js";
 import { buildWorkerRig } from "./Staff.js";
 
 export class MaintainerVisuals {
@@ -28,7 +28,8 @@ export class MaintainerVisuals {
   // Cria/remove rigs conforme a lista contratada (assinatura barata).
   sync(maintainers = []) {
     const signature = maintainers.map(m => `${m.id}:${m.specialty}`).join("|");
-    if (signature === this._signature) return;
+    if (signature === this._signature &&
+        this.rigs.size === maintainers.length) return; // v27: N = N rigs
     this._signature = signature;
     const alive = new Set(maintainers.map(m => m.id));
     for (const [id, rig] of [...this.rigs]) {
@@ -38,13 +39,16 @@ export class MaintainerVisuals {
         this.rigs.delete(id);
       }
     }
-    for (const maintainer of maintainers) {
+    maintainers.forEach((maintainer, index) => {
       if (!this.rigs.has(maintainer.id)) {
         const rig = this._buildRig(maintainer.specialty);
+        rig.root.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+        const post = maintainerPost(index);
+        rig.root.position.set(post.x, 0, post.z);
         this.manager.add(rig.root);
         this.rigs.set(maintainer.id, rig);
       }
-    }
+    });
   }
 
   update(dt, agents) {

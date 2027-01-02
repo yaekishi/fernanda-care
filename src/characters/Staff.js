@@ -11,7 +11,7 @@
 import {
   mergeByMaterial, getVertexColorMaterial, paintGeometry
 } from "../rendering/mergeStatic.js";
-import { staffRoleOf } from "../gameplay/StaffSystem.js";
+import { staffRoleOf, staffPost } from "../gameplay/StaffSystem.js";
 
 // Rig de funcionário: uniforme da cor dada, capacete/boné da mesma
 // cor, pele, calça azul-marinho, botas escuras e prop na mão direita
@@ -94,7 +94,9 @@ export class StaffVisuals {
 
   sync(staff = []) {
     const signature = staff.map(m => `${m.id}:${m.role}`).join("|");
-    if (signature === this._signature) return;
+    // v27: assinatura igual mas contagem divergente = reconstrói
+    // (N contratados tem que ser N rigs, sempre).
+    if (signature === this._signature && this.rigs.size === staff.length) return;
     this._signature = signature;
     const alive = new Set(staff.map(m => m.id));
     for (const [id, rig] of [...this.rigs]) {
@@ -112,6 +114,9 @@ export class StaffVisuals {
         prop: member.role === "shipper" ? "clipboard" : "crate",
         propColor: member.role === "shipper" ? 0xf2f0e5 : 0xf3c64f
       });
+      rig.root.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+      const post = staffPost(member.role);
+      rig.root.position.set(post.x, 0, post.z);
       this.manager.add(rig.root);
       this.rigs.set(member.id, rig);
     }

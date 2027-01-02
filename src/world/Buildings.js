@@ -148,7 +148,7 @@ export class Buildings {
       const chute = B(new T.BoxGeometry(0.62, 0.1, 0.8), m.concrete, 1.22, 0.55, 0.65);
       chute.rotation.z = -0.42;
       // Poste da lâmpada de status (a lâmpada instanciada senta nele).
-      B(new T.BoxGeometry(0.1, 1.5, 0.1), m.navy, 0.92, 1.32, -0.7);
+      B(new T.BoxGeometry(0.12, 1.9, 0.12), m.navy, 0.98, 1.5, -0.75); // poste da lâmpada (v27)
       // Detalhes de silhueta por tipo (v26): prensa, funil, pórtico,
       // painel de calibração — máquina reconhecível, não caixa genérica.
       if (type === "starter") {
@@ -170,6 +170,52 @@ export class Buildings {
         B(new T.BoxGeometry(0.14, 2.3, 0.14), m.orange, -1.15, 1.35, 0.55);
         B(new T.BoxGeometry(0.14, 2.3, 0.14), m.orange, 0.65, 1.35, 0.55);
         B(new T.BoxGeometry(1.95, 0.16, 0.16), m.orange, -0.25, 2.52, 0.55);
+      }
+      // Silhueta física própria por tipo (v27): prensa/molde, bancada
+      // eletrônica, medição, braço montador, prateleira — não é só cor.
+      if (type === "starter") {
+        // Braço montador articulado sobre a esteira.
+        const armA = B(new T.BoxGeometry(0.18, 1.1, 0.18), m.orange, -0.95, 1.5, 0.65);
+        armA.rotation.z = 0.5;
+        const armB = B(new T.BoxGeometry(0.15, 0.9, 0.15), m.orange, -0.45, 2.0, 0.65);
+        armB.rotation.z = -0.9;
+        B(new T.SphereGeometry(0.17, 10, 8), m.navy, -0.95, 1.05, 0.65);
+        B(new T.ConeGeometry(0.16, 0.34, 8), m.dark, -0.05, 1.78, 0.65);
+      } else if (type === "molding") {
+        // Prensa vertical: colunas + travessa + molde bipartido + funil cônico.
+        for (const sx of [-1, 1]) {
+          B(new T.CylinderGeometry(0.11, 0.11, 2.2, 8), m.navy, -0.25 + sx * 0.62, 1.55, -0.45);
+        }
+        B(new T.BoxGeometry(1.55, 0.34, 1.15), m.navy, -0.25, 2.68, -0.45);
+        B(new T.BoxGeometry(0.95, 0.42, 0.85), m.concrete, -0.25, 1.02, -0.45);
+        const funnel = B(new T.CylinderGeometry(0.52, 0.16, 0.62, 12), m.yellow, 0.62, 2.15, -0.45);
+        funnel.rotation.z = 0.0;
+      } else if (type === "pcb") {
+        // Bancada eletrônica: placa verde inclinada com chips + lupa.
+        const board = B(new T.BoxGeometry(1.35, 0.08, 0.95), m.grass, -0.25, 1.62, 0.28);
+        board.rotation.x = -0.42;
+        for (let i = 0; i < 4; i++) {
+          B(new T.BoxGeometry(0.24, 0.1, 0.18), m.dark, -0.72 + i * 0.32, 1.78, 0.2);
+        }
+        B(new T.TorusGeometry(0.3, 0.05, 8, 18), m.navy, 0.55, 2.05, 0.3);
+        const lampArm = B(new T.BoxGeometry(0.09, 0.85, 0.09), m.navy, 0.78, 1.65, 0.05);
+        lampArm.rotation.z = 0.35;
+      } else if (type === "calibration") {
+        // Medição: anel de calibração + mostrador redondo + sonda.
+        const ring = B(new T.TorusGeometry(0.52, 0.09, 10, 22), m.orange, -0.25, 1.95, 0.32);
+        ring.rotation.x = 0.15;
+        B(new T.CylinderGeometry(0.3, 0.3, 0.12, 16), m.white, 0.62, 2.0, 0.18)
+          .rotation.x = Math.PI / 2;
+        B(new T.BoxGeometry(0.05, 0.24, 0.05), m.red, 0.62, 2.08, 0.27);
+        const probe = B(new T.CylinderGeometry(0.05, 0.02, 0.7, 8), m.navy, -0.85, 1.7, 0.35);
+        probe.rotation.z = 0.45;
+      } else if (type === "warehouse") {
+        // Prateleira alta com caixas em 3 níveis (sem esteira produtiva).
+        for (const sx of [-1, 1]) {
+          B(new T.BoxGeometry(0.16, 2.7, 0.16), m.orange, -0.25 + sx * 0.85, 1.5, -0.95);
+          B(new T.BoxGeometry(0.16, 2.7, 0.16), m.orange, -0.25 + sx * 0.85, 1.5, 0.05);
+        }
+        B(new T.BoxGeometry(1.95, 0.14, 1.2), m.orange, -0.25, 2.88, -0.45);
       }
       // Contorno sutil do corpo (casca invertida; funde com os demais).
       B(new T.BoxGeometry(1.78, 1.78, 1.58),
@@ -210,8 +256,8 @@ export class Buildings {
     const products = make(
       new T.BoxGeometry(0.28, 0.22, 0.28), m.yellow, n * 3);
     const lamps = make(
-      new T.CylinderGeometry(0.16, 0.18, 0.18, 10),
-      this._lampMaterial || m.teal, n);
+      new T.SphereGeometry(0.24, 12, 10),
+      this._lampMaterial || m.teal, n); // esfera legível em toda estação
     const alerts = make(new T.ConeGeometry(0.42, 0.85, 4), m.red, n);
     // Peça móvel por estação (prensa/cabeçote/pórtico): sobe-desce ou
     // desliza produzindo; congela faminta/quebrada (v26).
@@ -275,7 +321,7 @@ export class Buildings {
 
       const { x: gx, z: gz } = station;
       // Lâmpada de status (cor por instância + pulso de escala).
-      this._setInstance(dyn.lamps, index, gx + 0.92, 2.08, gz - 0.7, {},
+      this._setInstance(dyn.lamps, index, gx + 0.98, 2.55, gz - 0.75, {},
         { x: lampScale, y: faulted ? 1.2 : 1, z: lampScale });
       if (dyn.lamps.setColorAt && this.T.Color) {
         dyn.lamps.setColorAt(index, new this.T.Color(LAMP_COLORS[lampState]));
@@ -297,9 +343,20 @@ export class Buildings {
       if (dyn.movers) {
         if (station.type === "pcb") {
           this._setInstance(dyn.movers, index,
-            gx - 0.25 + Math.sin(phase * 2.2) * 0.62, 2.02, gz + 0.65, {});
+            gx - 0.25 + Math.sin(phase * 2.2) * 0.62, 2.02, gz + 0.65, {},
+            { x: 0.7, y: 0.55, z: 0.7 });
         } else if (warehouse) {
-          this._setInstance(dyn.movers, index, gx - 0.25, 2.3, gz + 0.55, {});
+          this._setInstance(dyn.movers, index, gx - 0.25, 2.3, gz + 0.55, {},
+            { x: 1.5, y: 0.3, z: 0.5 });
+        } else if (station.type === "molding") {
+          // Prensa: bloco largo descendo sobre o molde.
+          this._setInstance(dyn.movers, index,
+            gx - 0.25, 1.95 + Math.abs(Math.sin(phase * 3.2)) * 0.42,
+            gz - 0.45, {}, { x: 1.7, y: 0.8, z: 1.4 });
+        } else if (station.type === "calibration") {
+          this._setInstance(dyn.movers, index,
+            gx - 0.25, 2.35 + Math.sin(phase * 4.4) * 0.14,
+            gz - 0.1, {}, { x: 0.45, y: 0.45, z: 0.45 });
         } else {
           this._setInstance(dyn.movers, index,
             gx - 0.35, 2.05 + Math.abs(Math.sin(phase * 3.2)) * 0.34,

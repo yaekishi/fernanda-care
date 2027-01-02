@@ -3,8 +3,8 @@
 // (testável em node); a classe só monta a cena com o THREE injetado.
 // Posições livres da grade de estações (x -4.8..4.95) e do spawn (0,5.6):
 // depósito a oeste, expedição a leste, ambos ao sul do galpão.
-export const DEPOT_POINT = { id: "depot", label: "Depósito", x: -9.5, z: 4.2, radius: 3.4 };
-export const SHIPPING_POINT = { id: "shipping", label: "Expedição", x: 9.5, z: 5.2, radius: 3.4 };
+export const DEPOT_POINT = { id: "depot", label: "Depósito", x: -9.5, z: 4.2, radius: 4.4 };
+export const SHIPPING_POINT = { id: "shipping", label: "Expedição", x: 9.5, z: 5.2, radius: 4.4 };
 export const STOCK_POINTS = [DEPOT_POINT, SHIPPING_POINT];
 
 // Qual ponto está ao alcance do jogador (ou null). Se os dois estivessem

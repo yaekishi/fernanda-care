@@ -1,4 +1,4 @@
-import { FENCE, TREE_SPOTS } from "./Collision.js";
+import { FENCE, TREE_SPOTS, PALLET_SPOTS } from "./Collision.js";
 
 // Props v26: cerca perimetral fechada desenhada a partir das MESMAS
 // constantes da colisão (FENCE), árvores de TREE_SPOTS (fora dos
@@ -16,8 +16,7 @@ export class Props {
       g.position.set(x,0,z);this.M.add(g);
     }
     // Storage pallets with stacked crates, drums and marked material zones
-    for(let i=0;i<4;i++){
-      const x=-24+i*4.6,z=8.5; // v24: fora das baias de expansão
+    for(const [x,z] of PALLET_SPOTS){ // v27: extremo oeste, caminho livre
       add(new T.BoxGeometry(3.2,.18,2.2),this.m.concrete,x,.12,z);
       for(let k=0;k<3;k++){
         const crate=add(new T.BoxGeometry(.9,.85,.85),k===1?this.m.yellow:this.m.coral,x-1+k,z===8.5?.55:.55,z);
@@ -67,9 +66,11 @@ export class Props {
     hedge(2.2,58,FENCE.minX-2.4,-2);
     hedge(2.2,58,FENCE.maxX+2.4,-2);
     // Light poles with visible lamp heads
+    // Postes retos, proporcionais e com base assentada (v27).
     for(let x of [-24,-8,8,24]){
-      add(new T.CylinderGeometry(.12,.18,4.8,8),this.m.navy,x,2.4,19);
-      add(new T.BoxGeometry(.9,.22,.45),this.m.yellow,x,4.75,19);
+      add(new T.CylinderGeometry(.34,.42,.3,10),this.m.concrete,x,.15,19);
+      add(new T.CylinderGeometry(.09,.13,3.4,8),this.m.navy,x,1.95,19);
+      add(new T.BoxGeometry(.7,.18,.4),this.m.yellow,x,3.72,19);
     }
     // Roadside parking bay markings and stylized parked vehicles
     for(let i=0;i<3;i++){

@@ -89,8 +89,8 @@ const uiStub = { refresh() {} };
 
 // ---------- identidade / BUILD_ID ----------
 test("BUILD_ID formato e label", () => {
-  assert.match(BUILD_ID, /^VS06-v26-\d{8}$/);
-  assert.equal(BUILD_LABEL, "VS06 · v26");
+  assert.match(BUILD_ID, /^VS06-v27-\d{8}$/);
+  assert.equal(BUILD_LABEL, "VS06 · v27");
   assert.equal(GAME.buildId, BUILD_ID);
   assert.equal(GAME.version, undefined);
 });
@@ -811,7 +811,8 @@ test("escritório da Fernanda: mesa/paredes colidem, frente aberta", () => {
   // Andando para o norte em direção à mesa: para antes dela.
   const pos = { x: FERNANDA_POS.x, z: -4.5 };
   for (let i = 0; i < 120; i++) world.move(pos, 0, -0.05);
-  assert.ok(pos.z >= -7.5 + 0.55 + PLAYER_RADIUS - 1e-6, `parou na mesa: z=${pos.z}`);
+  assert.ok(pos.z >= FERNANDA_POS.z + 0.45 + PLAYER_RADIUS - 1e-6,
+    `parou na Fernanda sem atravessar: z=${pos.z}`);
   assert.equal(isNearFernanda(pos), true, "interação alcança da frente da mesa");
   // Lateral do escritório bloqueia.
   const side = { x: -11, z: -8.6 };
@@ -3494,9 +3495,9 @@ test("v26 cerca perimetral: colisão nos 4 lados, sem sair do pátio", () => {
     assert.ok(t.check(pos), `cerca bloqueia: ${JSON.stringify(pos)}`);
   }
   // Caminho até a Fernanda (frente sul do escritório) livre.
-  assert.ok(!collides(-17.5, -5.2, PLAYER_RADIUS, world.all),
+  assert.ok(!collides(-17.5, -4.6, PLAYER_RADIUS, world.all),
     "chega na frente do escritório sem parede invisível");
-  assert.ok(isNearFernanda({ x: -17.5, z: -5.2 }), "raio de interação alcança");
+  assert.ok(isNearFernanda({ x: -17.5, z: -4.6 }), "raio de interação alcança");
 });
 
 test("v26 estações nas baias fora do galpão, com peça móvel animada", async () => {
@@ -3526,6 +3527,161 @@ test("v26 UI: rótulos quebram linha e banner de atualização não reaparece", 
   assert.ok(ui.includes("fernanda-care-update-dismissed"),
     "dismiss do banner lembrado na sessão");
 });
+
+// ---------- v27 corretiva (playtest v26) ----------
+test("v27 Fernanda visível na frente da mesa, caminho livre, sem clipping", async () => {
+  const world = new CollisionWorld();
+  // Fora da projeção do telhado do escritório (z local do telhado até -6.15).
+  assert.ok(FERNANDA_POS.z > -6.15, "Fernanda fora de baixo do telhado");
+  assert.ok(!collides(FERNANDA_POS.x, FERNANDA_POS.z, 0.3,
+    world.all.filter(c => c.label !== "fernanda")),
+    "posição dela não está dentro de geometria sólida");
+  // Rota pátio (spawn) -> frente do escritório via A* sem colisão.
+  const { findPath } = await import("../src/world/Collision.js");
+  const goal = { x: FERNANDA_POS.x, z: FERNANDA_POS.z + 1.6 };
+  const path = findPath(world.all, { x: 0, z: 5.6 }, goal, PLAYER_RADIUS);
+  assert.ok(path.length > 0, "rota até a Fernanda existe");
+  for (const pt of path) {
+    assert.ok(!collides(pt.x, pt.z, PLAYER_RADIUS - 0.02, world.all),
+      `waypoint livre: ${JSON.stringify(pt)}`);
+  }
+  assert.ok(isNearFernanda(goal), "botão contextual no raio ao chegar");
+  assert.ok(!isNearFernanda({ x: 0, z: 5.6 }), "afastar some");
+  // Clipping: encostando na parede lateral, o corpo (raio) não penetra.
+  const side = { x: -11, z: -8.6 };
+  for (let i = 0; i < 200; i++) world.move(side, -0.05, 0);
+  const wall = world.all.find(c => c.label === "escritorio-leste");
+  assert.ok(side.x - PLAYER_RADIUS >= wall.maxX - 1e-6,
+    `corpo fora da parede: x=${side.x}`);
+  // Rig sem frustum culling e com meshes.
+  const { fakeTHREE } = await import("./scene-estimate.mjs");
+  const T = fakeTHREE();
+  const materials = new Proxy({}, { get: (_, name) => ({ name }) });
+  const manager = { added: [], add(o) { this.added.push(o); } };
+  const fernanda = new Fernanda(T, manager, materials);
+  fernanda.build();
+  let meshes = 0;
+  fernanda.root.traverse(o => {
+    if (o.geometry) { meshes++; assert.equal(o.frustumCulled, false); }
+  });
+  assert.ok(meshes >= 10, `rig presente: ${meshes} meshes`);
+  assert.deepEqual(
+    { x: fernanda.root.position.x, z: fernanda.root.position.z },
+    FERNANDA_POS);
+});
+
+test("v27 funcionários: N contratados = N rigs visíveis nos postos livres", async () => {
+  const { fakeTHREE } = await import("./scene-estimate.mjs");
+  const { MaintainerVisuals } = await import("../src/characters/Maintainers.js");
+  const { StaffVisuals } = await import("../src/characters/Staff.js");
+  const { maintainerPost } = await import("../src/gameplay/MaintenanceSystem.js");
+  const { staffPost } = await import("../src/gameplay/StaffSystem.js");
+  const T = fakeTHREE();
+  const world = new CollisionWorld();
+  const mkManager = () => {
+    const scene = new T.Group();
+    return { scene, add: o => scene.add(o) };
+  };
+  const maintainers = ["mechanical", "electrical", "programming",
+    "mechanical", "electrical", "programming"]
+    .map((specialty, i) => ({ id: `m${i}`, specialty }));
+  const mv = new MaintainerVisuals(T, mkManager(), {});
+  mv.sync(maintainers);
+  assert.equal(mv.rigs.size, 6, "6 manutentores = 6 rigs");
+  maintainers.forEach((m, i) => {
+    const rig = mv.rigs.get(m.id);
+    const post = maintainerPost(i);
+    assert.deepEqual(
+      { x: rig.root.position.x, z: rig.root.position.z }, post,
+      "nasce no posto, não na origem");
+    assert.ok(!collides(post.x, post.z, 0.4, world.all),
+      `posto livre de geometria: ${JSON.stringify(post)}`);
+    let meshes = 0;
+    rig.root.traverse(o => {
+      if (o.geometry) { meshes++; assert.equal(o.frustumCulled, false); }
+    });
+    assert.ok(meshes >= 5, `corpo inteiro: ${meshes} meshes`);
+  });
+  mv.sync(maintainers.slice(0, 3));
+  assert.equal(mv.rigs.size, 3, "demitir remove rig");
+  mv.sync(maintainers);
+  assert.equal(mv.rigs.size, 6, "reconstrói ao recontratar");
+
+  const staff = [{ id: "logistics-1", role: "logistics" },
+    { id: "shipper-1", role: "shipper" }];
+  const sv = new StaffVisuals(T, mkManager(), {});
+  sv.sync(staff);
+  assert.equal(sv.rigs.size, 2, "2 funcionários = 2 rigs");
+  for (const member of staff) {
+    const rig = sv.rigs.get(member.id);
+    const post = staffPost(member.role);
+    assert.deepEqual(
+      { x: rig.root.position.x, z: rig.root.position.z }, post);
+    assert.ok(!collides(post.x, post.z, 0.4, world.all),
+      `posto livre: ${member.role}`);
+  }
+});
+
+test("v27 estações: silhueta própria, lâmpada em todas, animação congela", async () => {
+  const { fakeTHREE } = await import("./scene-estimate.mjs");
+  const { makeMaterials } = await import("../src/rendering/Materials.js");
+  const { Buildings } = await import("../src/world/Buildings.js");
+  const types = ["starter", "molding", "pcb", "calibration", "warehouse"];
+  const signatures = new Map();
+  for (const type of types) {
+    const T = fakeTHREE();
+    const scene = new T.Group();
+    const b = new Buildings(T, { scene, add: o => scene.add(o) }, makeMaterials(T));
+    b.sync([{ id: "s0", type }], 0);
+    // Assinatura geométrica do estático fundido (triângulos por material).
+    const parts = [];
+    scene.traverse(o => {
+      if (o.geometry) parts.push(`${o.geometry.type}:${o.geometry.triangles}`);
+    });
+    signatures.set(type, parts.sort().join("|"));
+    assert.ok(b._dynamic?.lamps, `${type}: lâmpada instanciada`);
+    assert.equal(b._dynamic.lamps.count, 1, `${type}: 1 lâmpada`);
+    assert.ok(b._dynamic?.movers, `${type}: peça móvel`);
+  }
+  assert.equal(new Set(signatures.values()).size, types.length,
+    "silhuetas geométricas distintas por tipo");
+  // Lâmpada em todas + fase congela faminta, anda produzindo.
+  const T = fakeTHREE();
+  const scene = new T.Group();
+  const b = new Buildings(T, { scene, add: o => scene.add(o) }, makeMaterials(T));
+  b.sync(types.map((type, i) => ({ id: `s${i}`, type })), 0);
+  assert.equal(b._dynamic.lamps.count, types.length, "lâmpada em todas");
+  b.update(1, false, types.map(() => ({ condition: 100 })));
+  const phaseOn = b.stations[0].phase;
+  assert.ok(phaseOn > 0, "produzindo anima");
+  b.update(1, true, types.map(() => ({ condition: 100 })));
+  assert.equal(b.stations[0].phase, phaseOn, "faminta congela a animação");
+  assert.equal(b.getLampState(0), "red", "faminta: lâmpada vermelha");
+  b.update(0.1, false, types.map(() => ({ condition: 100 })));
+  assert.ok(b.stations[0].phase > phaseOn, "repor componentes retoma");
+});
+
+test("v27 P2: comprar de todos os lados, indicador fora dos botões", () => {
+  const world = new CollisionWorld();
+  const sides = [
+    { x: DEPOT_POINT.x, z: DEPOT_POINT.z + 2.6 },
+    { x: DEPOT_POINT.x, z: DEPOT_POINT.z - 2.6 },
+    { x: DEPOT_POINT.x - 2.8, z: DEPOT_POINT.z },
+    { x: DEPOT_POINT.x + 2.8, z: DEPOT_POINT.z }
+  ];
+  for (const pt of sides) {
+    assert.ok(!collides(pt.x, pt.z, PLAYER_RADIUS, world.all),
+      `lado livre: ${JSON.stringify(pt)}`);
+    assert.equal(nearestStockPoint(pt)?.id, "depot",
+      `botão comprar alcança: ${JSON.stringify(pt)}`);
+  }
+  const ui = readFileSync(join(root, "src/ui/UIManager.js"), "utf8");
+  assert.ok(ui.includes("window.innerWidth - 150"),
+    "indicador clampado na faixa central");
+  assert.ok(ui.includes("window.innerHeight - 300"),
+    "indicador acima dos botões laterais");
+});
+
 
 await Promise.all(pending);
 console.log(`\n${passed} testes passaram`);
