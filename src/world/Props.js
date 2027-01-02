@@ -11,7 +11,7 @@ export class Props {
     }
     // Storage pallets with stacked crates, drums and marked material zones
     for(let i=0;i<4;i++){
-      const x=-22+i*7.2,z=8.5;
+      const x=-24+i*4.6,z=8.5; // v24: fora das baias de expansão
       add(new T.BoxGeometry(3.2,.18,2.2),this.m.concrete,x,.12,z);
       for(let k=0;k<3;k++){
         const crate=add(new T.BoxGeometry(.9,.85,.85),k===1?this.m.yellow:this.m.coral,x-1+k,z===8.5?.55:.55,z);
@@ -27,8 +27,8 @@ export class Props {
       add(new T.BoxGeometry(.78,.12,.12),this.m.yellow,x,.65,z+.49);
     }
     for(let i=0;i<8;i++){
-      const cone=add(new T.ConeGeometry(.42,1.15,8),this.m.coral,-20+i*3, .58,14);
-      add(new T.CylinderGeometry(.48,.48,.12,8),this.m.yellow,-20+i*3,.08,14);
+      const cone=add(new T.ConeGeometry(.42,1.15,8),this.m.coral,-20+i*3, .58,15.4);
+      add(new T.CylinderGeometry(.48,.48,.12,8),this.m.yellow,-20+i*3,.08,15.4);
     }
     // Fence line, posts and a simple gate along the outer edge
     for(let x=-28;x<=28;x+=4){

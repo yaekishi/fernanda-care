@@ -4,26 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#10243c">
-<title>Fernanda Care — Factory 3D VS05</title>
+<title>Fernanda Care — VS06 v25</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles/base.css?v=17">
-<link rel="stylesheet" href="./styles/game.css?v=17">
-<link rel="stylesheet" href="./styles/mobile.css?v=17">
+<link rel="stylesheet" href="./styles/base.css?v=VS06-v25-20270102">
+<link rel="stylesheet" href="./styles/game.css?v=VS06-v25-20270102">
+<link rel="stylesheet" href="./styles/mobile.css?v=VS06-v25-20270102">
 </head>
 <body>
 <div id="game-root"><canvas id="game-canvas"></canvas>
 <header id="hud">
 <div class="hud-chip money">R$ <span id="money">12.500</span></div>
 <div class="hud-chip production">Produção <span id="rate">0</span>/min</div>
-<div class="hud-chip" id="version-chip">VS06 · v17</div>
-<div class="hud-goal" id="goal">Objetivo: construa sua primeira máquina</div>
+<div class="hud-chip components">Componentes <span id="components">50</span></div>
+<div class="hud-chip finished">Acabados <span id="finished">0/100</span></div>
+<div class="hud-chip" id="version-chip">VS06 · v25</div>
+<div class="hud-goal" id="goal">Objetivo: construa sua primeira estação</div>
 </header>
-<div id="toast" aria-live="polite"></div>
-<div id="joystick"><div id="stick-knob"></div></div>
-<div id="action-buttons"><button id="reset-button" aria-label="Resetar jogo">↺</button><button id="zoom-in" aria-label="Aproximar">+</button><button id="zoom-out" aria-label="Afastar">−</button><button id="build-button">Construir</button></div>
-<nav id="bottom-menu"><button data-panel="build">Construir</button><button data-panel="factory">Fábrica</button><button data-panel="character">Sidney</button><button data-panel="settings">Config.</button></nav>
-<section id="panel" class="hidden"><button id="panel-close" class="close">×</button><h2 id="panel-title">Construir</h2><div id="panel-content"></div></section>
-<div id="loading"><div class="loader"></div><span>Preparando a fábrica…</span></div>
+<div id="context-actions" class="hidden">
+<button id="ctx-buy" type="button" class="hidden"></button>
+<button id="ctx-deliver" type="button" class="hidden"></button>
+<button id="ctx-contract" type="button" class="hidden"></button>
+<button id="ctx-sell" type="button" class="hidden"></button>
+<button id="ctx-fernanda" type="button" class="hidden"></button>
+<button id="ctx-repair" type="button" class="hidden"></button>
 </div>
-<script type="module" src="./src/main.js?v=17"></script>
+<div id="objective-indicator" class="hidden" aria-hidden="true"><span id="objective-arrow"></span><span id="objective-label"></span></div>
+<div id="fernanda-bubble" class="hidden" aria-live="polite"></div>
+<div id="welcome-banner" class="hidden" role="dialog" aria-label="Boas-vindas da Fernanda">
+<p id="welcome-text"></p>
+<button id="welcome-ok" type="button">Vamos lá</button>
+</div>
+<div id="title-screen" class="hidden" role="dialog" aria-label="Tela inicial do Fernanda Care">
+<div class="title-card">
+<p class="title-kicker">Fábrica de equipamentos de fisioterapia pélvica</p>
+<h1>Fernanda Care</h1>
+<p class="title-sub">Construa a fábrica, cumpra pedidos e contratos, automatize a produção e faça a reputação crescer.</p>
+<button id="title-continue" type="button">Continuar</button>
+<button id="title-new" type="button">Novo jogo</button>
+<p class="title-credits">Fernanda, CEO · Sidney, gerente da fábrica · Ravena, segurança e sonecas</p>
+<p class="title-build" id="title-build">VS06 · v25</p>
+</div>
+</div>
+<div id="toast" aria-live="polite"></div>
+<div id="floaters" aria-hidden="true"></div>
+<div id="joystick"><div id="stick-knob"></div></div>
+<div id="action-buttons"><button id="mute-button" type="button" aria-label="Silenciar som" aria-pressed="false"></button><button id="reset-button" type="button" aria-label="Resetar jogo"></button><button id="zoom-in" type="button" aria-label="Aproximar"></button><button id="zoom-out" type="button" aria-label="Afastar"></button><button id="build-button" type="button"></button></div>
+<nav id="bottom-menu"><button type="button" data-panel="build"></button><button type="button" data-panel="factory"></button><button type="button" data-panel="missions"></button><button type="button" data-panel="contracts"></button><button type="button" data-panel="team"></button><button type="button" data-panel="settings"></button></nav>
+<section id="panel" class="hidden"><button id="panel-close" type="button" class="close" aria-label="Fechar painel"></button><h2 id="panel-title">Construir</h2><div id="panel-content"></div></section>
+<div id="loading"><div class="loader"></div><span id="loading-text">Preparando a fábrica…</span>
+<div id="loading-error" hidden>
+<p>Não foi possível carregar os componentes do jogo. Verifique sua conexão e tente novamente.</p>
+<button id="loading-retry" type="button">Tentar novamente</button>
+</div>
+</div>
+</div>
+<script>
+// Watchdog de carregamento (VS06-B): se o módulo principal (que importa o
+// Three.js do CDN) não iniciar a tempo ou falhar, mostra erro compreensível
+// com retry em vez de ficar em "Preparando a fábrica…" para sempre.
+// main.js cancela o timer ao iniciar com sucesso.
+window.__fcShowLoadError = function (reason) {
+  window.__fcLoadError = reason || "timeout";
+  try { sessionStorage.setItem("fernanda-care-load-error", window.__fcLoadError); } catch (e) {}
+  var loading = document.querySelector("#loading");
+  if (!loading || loading.classList.contains("hidden")) return;
+  var errorBox = document.querySelector("#loading-error");
+  var text = document.querySelector("#loading-text");
+  if (text) text.hidden = true;
+  if (errorBox) errorBox.hidden = false;
+};
+window.__fcLoadTimer = setTimeout(function () { window.__fcShowLoadError("timeout"); }, 15000);
+document.querySelector("#loading-retry").addEventListener("click", function () { location.reload(); });
+</script>
+<script type="module" src="./src/main.js?v=VS06-v25-20270102" onerror="window.__fcShowLoadError && window.__fcShowLoadError('module-error')"></script>
 </body></html>

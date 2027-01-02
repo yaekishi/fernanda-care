@@ -23,8 +23,8 @@ export class Factory {
       for(let y=.9;y<4.2;y+=.55) addBox(new T.BoxGeometry(3.8,.08,.2),this.m.concrete,x,y,9.88);
       addBox(new T.BoxGeometry(4.5,.22,.35),this.m.yellow,x,4.25,9.85);
     }
-    // Corporate sign and roof fascia
-    addBox(new T.BoxGeometry(10,1.25,.35),this.m.navy,0,6.45,9.9);
+    // Corporate sign and roof fascia (v21: nome da empresa na placa)
+    addBox(new T.BoxGeometry(10,1.25,.35),makeFactorySignMaterial(T,this.m),0,6.45,9.9);
     addBox(new T.BoxGeometry(9.2,.12,.38),this.m.yellow,0,5.88,9.95);
     addBox(new T.BoxGeometry(26,.55,21.5),this.m.coral,0,7.8,0);
     addBox(new T.BoxGeometry(24.8,.2,20.3),this.m.navy,0,7.48,0);
@@ -62,4 +62,23 @@ export class Factory {
     addBox(new T.BoxGeometry(1.5,.9,.75),this.m.blue,0,.55,-1.5,bench);
     this.M.add(bench);
   }
+}
+
+function makeFactorySignMaterial(T, m) {
+  if (typeof document === "undefined" || !T.CanvasTexture) return m.navy;
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024; canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#173a5e";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#ffc93c";
+  ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 72px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("FERNANDA CARE", canvas.width / 2, canvas.height / 2 - 4);
+  const texture = new T.CanvasTexture(canvas);
+  if (T.SRGBColorSpace) texture.colorSpace = T.SRGBColorSpace;
+  return new T.MeshStandardMaterial({ map: texture, roughness: 0.6 });
 }

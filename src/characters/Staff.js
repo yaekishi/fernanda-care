@@ -1,0 +1,126 @@
+// Rigs visuais da equipe (VS09/v23): operador logístico (uniforme
+// verde-azulado + caixa de componentes) e expedidor (uniforme roxo +
+// prancheta), visíveis caminhando aos postos de depósito/expedição.
+// A lógica vive em gameplay/StaffSystem.js (StaffAgents); aqui só
+// apresentação: posição/rumo do agente e balanço de braços ao andar.
+//
+// buildWorkerRig é compartilhado com os manutentores (VS08): corpo
+// fundido em 1 mesh com vertex colors + 2 braços articulados = 3
+// meshes por funcionário (antes 8), para a cena estimada ficar dentro
+// do guardrail mesmo com equipe completa.
+import {
+  mergeByMaterial, getVertexColorMaterial, paintGeometry
+} from "../rendering/mergeStatic.js";
+import { staffRoleOf } from "../gameplay/StaffSystem.js";
+
+// Rig de funcionário: uniforme da cor dada, capacete/boné da mesma
+// cor, pele, calça azul-marinho, botas escuras e prop na mão direita
+// (caixa de ferramentas/componentes ou prancheta).
+export function buildWorkerRig(T, { color, prop = "toolbox", propColor = 0xd94f4f }) {
+  const material = getVertexColorMaterial(T);
+  const root = new T.Group();
+  const body = new T.Group();
+  const addPart = (geo, hex, x, y, z, parent = body) => {
+    const mesh = new T.Mesh(paintGeometry(T, geo, hex), material);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  };
+  // Pernas + botas + tronco + cabeça + capacete: fundidos em 1 mesh.
+  addPart(new T.BoxGeometry(0.52, 0.78, 0.36), 0x22365c, 0, 0.42, 0);
+  addPart(new T.BoxGeometry(0.56, 0.16, 0.44), 0x263344, 0, 0.08, 0.04);
+  addPart(new T.CapsuleGeometry(0.42, 0.62, 4, 8), color, 0, 1.28, 0);
+  addPart(new T.SphereGeometry(0.34, 12, 10), 0xf2b183, 0, 2.02, 0);
+  const helmet = addPart(
+    new T.SphereGeometry(0.38, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    color, 0, 2.14, 0);
+  helmet.scale.y = 0.85;
+  root.add(body);
+  mergeByMaterial(T, body, { castShadow: true, receiveShadow: false });
+
+  // Braços articulados no ombro (balanço ao andar); prop fundido no
+  // braço direito.
+  const mkArm = (side, withProp) => {
+    const pivot = new T.Group();
+    pivot.position.set(0.5 * side, 1.58, 0);
+    const arm = new T.Mesh(
+      paintGeometry(T, new T.CapsuleGeometry(0.13, 0.52, 3, 7), color), material);
+    arm.position.y = -0.34;
+    pivot.add(arm);
+    if (withProp) {
+      const geo = prop === "clipboard"
+        ? new T.BoxGeometry(0.36, 0.48, 0.05)
+        : new T.BoxGeometry(0.42, 0.26, 0.24);
+      const propMesh = new T.Mesh(paintGeometry(T, geo, propColor), material);
+      propMesh.position.set(0, -0.78, 0.1);
+      if (prop === "clipboard") propMesh.rotation.x = -0.5;
+      pivot.add(propMesh);
+    }
+    root.add(pivot);
+    mergeByMaterial(T, pivot, { castShadow: false, receiveShadow: false });
+    return pivot;
+  };
+  const armL = mkArm(-1, false);
+  const armR = mkArm(1, true);
+  return { root, armL, armR, phase: Math.random() * 6 };
+}
+
+export class StaffVisuals {
+  constructor(T, manager, materials) {
+    this.T = T;
+    this.manager = manager;
+    this.m = materials;
+    this.rigs = new Map(); // staffId -> rig
+    this._signature = "";
+  }
+
+  sync(staff = []) {
+    const signature = staff.map(m => `${m.id}:${m.role}`).join("|");
+    if (signature === this._signature) return;
+    this._signature = signature;
+    const alive = new Set(staff.map(m => m.id));
+    for (const [id, rig] of [...this.rigs]) {
+      if (!alive.has(id)) {
+        this.manager.scene?.remove?.(rig.root);
+        rig.root.parent?.remove?.(rig.root);
+        this.rigs.delete(id);
+      }
+    }
+    for (const member of staff) {
+      if (this.rigs.has(member.id)) continue;
+      const spec = staffRoleOf(member.role);
+      const rig = buildWorkerRig(this.T, {
+        color: spec ? spec.color : 0x1fa37a,
+        prop: member.role === "shipper" ? "clipboard" : "crate",
+        propColor: member.role === "shipper" ? 0xf2f0e5 : 0xf3c64f
+      });
+      this.manager.add(rig.root);
+      this.rigs.set(member.id, rig);
+    }
+  }
+
+  update(dt, agents) {
+    for (const [id, rig] of this.rigs) {
+      const agent = agents.get(id);
+      if (!agent) continue;
+      rig.root.position.set(agent.pos.x, 0, agent.pos.z);
+      rig.root.rotation.y = agent.heading;
+      if (agent.moving) {
+        rig.phase += dt * 9;
+        const swing = Math.sin(rig.phase) * 0.55;
+        rig.armL.rotation.x = swing;
+        rig.armR.rotation.x = -swing * 0.7;
+        rig.root.position.y = Math.abs(Math.sin(rig.phase)) * 0.06;
+      } else if (agent.state === "working") {
+        rig.phase += dt * 6;
+        rig.armL.rotation.x = -0.7 + Math.sin(rig.phase) * 0.2;
+        rig.armR.rotation.x = -0.7 + Math.cos(rig.phase) * 0.2;
+        rig.root.position.y = 0;
+      } else {
+        rig.armL.rotation.x *= 0.85;
+        rig.armR.rotation.x *= 0.85;
+        rig.root.position.y = 0;
+      }
+    }
+  }
+}
