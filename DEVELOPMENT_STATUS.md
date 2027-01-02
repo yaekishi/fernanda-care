@@ -1,5 +1,20 @@
 # Development Status
 
+## v30 corretiva — operador logístico drenando (local, NÃO publicada)
+Build `VS06-v30-20270102`. Causa raiz: sem histerese, cada mergulho de
+1 unidade abaixo do mínimo abria rodada nova com orçamento cheio —
+operador comprava lote atrás de lote (estoque ~295 com mínimo 200).
+Correção: após atingir o mínimo, nova rodada só abaixo de
+(mínimo − lote); acima do mínimo nunca compra; orçamento esgotado
+aguarda mudança de config. Deslocamento: rota A* (mesma dos
+manutentores, raio +0,15, vários waypoints/tick) posto↔depósito/
+expedição — o desvio perpendicular travava o operador em oscilação
+(harness: >3 min parado sem chegar). Ponto de trabalho z+2,6.
+132 testes verdes (3 novos v30: cenário ao vivo 5 min, histerese,
+orçamento aguardando); cena dentro do guardrail. Relatório:
+`~/workspace/goals/jogo-fernanda-care/hidden_files/relatorio-v30.md`.
+NÃO é aprovação visual no iPhone; publicação depois.
+
 ## v29 corretiva — equipe invisível (local, NÃO publicada)
 Build `VS06-v29-20270102`. Causa raiz provada por harness com THREE
 real + save do playtest + câmera retrato: os 3 rigs existiam íntegros,

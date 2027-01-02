@@ -22,6 +22,7 @@
 //   manutentores, cobrança unificada no ProductionSystem).
 import { DEPOT_POINT, SHIPPING_POINT } from "../world/StockPoints.js";
 import { AGENT_SPEED, AGENT_RADIUS } from "./MaintenanceSystem.js";
+import { findPath } from "../world/Collision.js";
 
 export const STAFF_ROLES = [
   { id: "logistics", name: "Operador logístico", salaryPerMinute: 15,
@@ -78,8 +79,8 @@ export function staffPost(role) {
 // Ponto de trabalho (borda do pad, alcançável sem atravessar o collider).
 export function staffWorkPoint(role) {
   return role === "logistics"
-    ? { x: DEPOT_POINT.x, z: DEPOT_POINT.z + 2.3 }
-    : { x: SHIPPING_POINT.x, z: SHIPPING_POINT.z + 2.3 };
+    ? { x: DEPOT_POINT.x, z: DEPOT_POINT.z + 2.6 }
+    : { x: SHIPPING_POINT.x, z: SHIPPING_POINT.z + 2.6 };
 }
 
 export class StaffAgents {
@@ -95,7 +96,14 @@ export class StaffAgents {
         id: member.id, role: member.role,
         pos: { ...post }, post, heading: 0, moving: false,
         state: "idle", cooldown: 0, warnCooldown: 0,
-        budgetBlockKey: null, detour: null, detourTime: 0, blockedTime: 0
+        budgetBlockKey: null, detour: null, detourTime: 0, blockedTime: 0,
+        // v30: histerese da reposição — depois de atingir o mínimo, só
+        // uma nova rodada quando o estoque cair abaixo do limiar de
+        // rearme (mínimo − lote). Sem isso, cada mergulho de 1 unidade
+        // abaixo do mínimo abria rodada nova com orçamento cheio e o
+        // operador comprava lote atrás de lote (estoque ~295 com
+        // mínimo 200, drenando o saldo no playtest).
+        restockArmed: true, path: null, pathGoalKey: null, repathTimer: 0
       };
       this.agents.set(member.id, agent);
     }
@@ -132,18 +140,28 @@ export class StaffAgents {
 
   _updateLogistics(agent, dt, production, collision) {
     const config = production.getAutomationConfig();
-    const needsBuy = production.state.components < config.minComponents;
+    const components = production.state.components;
+    const lot = production.getComponentLot?.() || 100;
+    // Rearme da histerese: nova rodada só abaixo de (mínimo − lote);
+    // com mínimo ≤ lote, o rearme é o próprio mínimo.
+    const rearmBelow = config.minComponents > lot
+      ? config.minComponents - lot
+      : config.minComponents;
+    if (components < rearmBelow) agent.restockArmed = true;
+    if (components >= config.minComponents) agent.restockArmed = false;
+    const needsBuy = agent.restockArmed &&
+      components < config.minComponents;
     if (!needsBuy) {
       agent.state = "idle";
-      agent.budgetBlockKey = null;
-      this._walkToward(agent, agent.post, dt, collision, 0.25);
+      if (components >= config.minComponents) agent.budgetBlockKey = null;
+      this._walkPath(agent, agent.post, "post", dt, collision, 0.25);
       return;
     }
     const work = staffWorkPoint("logistics");
     const dist = Math.hypot(work.x - agent.pos.x, work.z - agent.pos.z);
     if (dist > 0.6) {
       agent.state = "walking";
-      this._walkToward(agent, work, dt, collision, 0.35);
+      this._walkPath(agent, work, "depot", dt, collision, 0.35);
       return;
     }
     agent.state = "working";
@@ -189,7 +207,7 @@ export class StaffAgents {
     const dist = Math.hypot(work.x - agent.pos.x, work.z - agent.pos.z);
     if (dist > 0.6) {
       agent.state = "walking";
-      this._walkToward(agent, work, dt, collision, 0.35);
+      this._walkPath(agent, work, "shipping", dt, collision, 0.35);
       return;
     }
     agent.heading = Math.atan2(
@@ -205,6 +223,51 @@ export class StaffAgents {
     if (action) {
       production.ui?.onAutomationEvent?.({ kind: "shipper-action", action });
     }
+  }
+
+  // v30: rota A* (mesma dos manutentores) até o posto/ponto de
+  // trabalho. O desvio perpendicular simples travava o operador em
+  // oscilação no caminho posto→depósito (harness: parado em
+  // (-7,4; 2,4) por >3 min sem nunca chegar/comprar) — por isso o
+  // playtest não via o operador andar/comprar de forma consistente.
+  _walkPath(agent, goal, goalKey, dt, collision, arriveDist) {
+    agent.repathTimer = Math.max(0, (agent.repathTimer || 0) - dt);
+    const dist = Math.hypot(goal.x - agent.pos.x, goal.z - agent.pos.z);
+    if (dist <= arriveDist) { agent.path = null; agent.pathGoalKey = null; return; }
+    const needPath = agent.pathGoalKey !== goalKey ||
+      (!agent.path?.length && agent.repathTimer <= 0);
+    if (needPath) {
+      agent.pathGoalKey = goalKey;
+      agent.repathTimer = 2;
+      agent.path = findPath(collision.all, agent.pos, goal, AGENT_RADIUS + 0.15);
+      agent.detour = null;
+      agent.detourTime = 0;
+    }
+    if (agent.path?.length) {
+      // Consome vários waypoints por tick (grade de 0,5): sem isso, um
+      // dt grande andaria só 0,5 por atualização.
+      let budget = AGENT_SPEED * dt;
+      while (budget > 0 && agent.path.length) {
+        const wp = agent.path[0];
+        const dx = wp.x - agent.pos.x;
+        const dz = wp.z - agent.pos.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.05) { agent.path.shift(); continue; }
+        const step = Math.min(budget, d);
+        const beforeX = agent.pos.x;
+        const beforeZ = agent.pos.z;
+        collision.move(agent.pos, dx / d * step, dz / d * step, AGENT_RADIUS);
+        const moved = Math.hypot(agent.pos.x - beforeX, agent.pos.z - beforeZ);
+        agent.moving = moved > 0.001;
+        if (agent.moving) agent.heading = Math.atan2(dx, dz);
+        budget -= step;
+        if (moved < step * 0.3) break; // travado: repath no próximo ciclo
+        if (step >= d - 0.001) agent.path.shift();
+      }
+      if (agent.path.length) return;
+      if (Math.hypot(goal.x - agent.pos.x, goal.z - agent.pos.z) <= arriveDist) return;
+    }
+    this._walkToward(agent, goal, dt, collision, arriveDist);
   }
 
   // Mesmo deslocamento com colisão/desvio dos manutentores.

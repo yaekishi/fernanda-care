@@ -89,8 +89,8 @@ const uiStub = { refresh() {} };
 
 // ---------- identidade / BUILD_ID ----------
 test("BUILD_ID formato e label", () => {
-  assert.match(BUILD_ID, /^VS06-v29-\d{8}$/);
-  assert.equal(BUILD_LABEL, "VS06 · v29");
+  assert.match(BUILD_ID, /^VS06-v30-\d{8}$/);
+  assert.equal(BUILD_LABEL, "VS06 · v30");
   assert.equal(GAME.buildId, BUILD_ID);
   assert.equal(GAME.version, undefined);
 });
@@ -4051,6 +4051,102 @@ test("v29 equipe visível no quadro retrato + poste livre do carro", async () =>
   for (const poleX of POLE_SPOTS) for (const carX of CAR_SPOTS) {
     assert.ok(Math.abs(poleX - carX) > 2.2, `poste ${poleX} longe do carro ${carX}`);
   }
+});
+
+// ---------- v30: operador não drena (histerese + rota A*) ----------
+test("v30 operador cenário ao vivo: mínimo 200/orçamento 900 não compra acima do mínimo nem drena", () => {
+  const { save, production: p, events } = automationGame();
+  save.state.buildings = [{ id: "starter-1", type: "starter", level: 1, automated: true, condition: 100 }];
+  save.state.money = 100000;
+  save.state.components = 0;
+  save.state.finished = 0;
+  p.setAutomationConfig({ minComponents: 200, maxBudgetPerBuy: 900 });
+  p.hireStaff("logistics");
+  const collision = new CollisionWorld();
+  const agents = new StaffAgents();
+  const buySnapshots = [];
+  let seenBuys = 0;
+  let maxComponents = 0;
+  // 5 min de jogo a 60 fps, produção consumindo (starter 90/min).
+  for (let i = 0; i < 60 * 300; i++) {
+    const before = save.state.components;
+    p.update(1 / 60);
+    agents.update(1 / 60, p, collision);
+    maxComponents = Math.max(maxComponents, save.state.components);
+    const buys = events.filter(e => e.kind === "operator-buy");
+    if (buys.length > seenBuys) {
+      seenBuys = buys.length;
+      const agent = [...agents.agents.values()][0];
+      buySnapshots.push({
+        before, after: save.state.components,
+        lots: buys[buys.length - 1].lots,
+        spent: buys[buys.length - 1].spent,
+        agentPos: { ...agent.pos }
+      });
+    }
+  }
+  assert.ok(buySnapshots.length >= 2, `operador repôs mais de uma vez (${buySnapshots.length})`);
+  for (const b of buySnapshots) {
+    assert.ok(b.before < 200, `só compra abaixo do mínimo (antes=${Math.floor(b.before)})`);
+    assert.ok(b.spent <= 900, "rodada dentro do orçamento");
+    // Compra só ao chegar ao depósito (ponto de trabalho -9.5, 6.8).
+    assert.ok(Math.hypot(b.agentPos.x - (-9.5), b.agentPos.z - 6.8) <= 0.7,
+      `compra junto ao depósito: ${JSON.stringify(b.agentPos)}`);
+  }
+  assert.ok(maxComponents < 400, `estoque não dispara (máx ${Math.floor(maxComponents)})`);
+  // Gasto total limitado ao consumo + estoque final (sem dreno):
+  // produzido em 5 min ~450 un; compras ≤ produzido + mínimo + lote.
+  const spentTotal = save.state.automationStats.autoBuySpentTotal;
+  assert.ok(spentTotal <= (save.state.finished + 300) * 3 + 900,
+    `gasto ${spentTotal} compatível com consumo (finished=${Math.floor(save.state.finished)})`);
+  assert.ok(save.state.components > 0, "estoque não zerou: operador chegou nas reposições seguintes");
+});
+
+test("v30 histerese: atingiu o mínimo, não recompra ao cair 1 unidade; só abaixo de mínimo-lote", () => {
+  const { save, production: p, events } = automationGame();
+  save.state.money = 100000;
+  save.state.components = 0;
+  p.setAutomationConfig({ minComponents: 200, maxBudgetPerBuy: 900 });
+  p.hireStaff("logistics");
+  const collision = new CollisionWorld();
+  const agents = new StaffAgents();
+  const run = seconds => {
+    for (let i = 0; i < 60 * seconds; i++) agents.update(1 / 60, p, collision);
+  };
+  run(30);
+  assert.ok(save.state.components >= 200, "primeira rodada atingiu o mínimo");
+  const buysAfterFirst = events.filter(e => e.kind === "operator-buy").length;
+  // Cai para 150 (abaixo do mínimo, acima do rearme 100): NÃO compra.
+  save.state.components = 150;
+  run(30);
+  assert.equal(events.filter(e => e.kind === "operator-buy").length, buysAfterFirst,
+    "sem recompra entre rearme e mínimo");
+  assert.equal(save.state.components, 150, "estoque intacto sem compra");
+  // Cai abaixo do rearme: nova rodada compra até o mínimo.
+  save.state.components = 90;
+  run(30);
+  assert.ok(events.filter(e => e.kind === "operator-buy").length > buysAfterFirst,
+    "nova rodada abaixo do rearme");
+  assert.ok(save.state.components >= 200, "repôs até o mínimo de novo");
+});
+
+test("v30 orçamento esgotado aguarda sem gastar de novo até mudar a config", () => {
+  const { save, production: p, events } = automationGame();
+  save.state.money = 100000;
+  save.state.components = 0;
+  // Mínimo 1000, orçamento 300 = 1 lote por rodada.
+  p.setAutomationConfig({ minComponents: 1000, maxBudgetPerBuy: 300 });
+  p.hireStaff("logistics");
+  const collision = new CollisionWorld();
+  const agents = new StaffAgents();
+  for (let i = 0; i < 60 * 120; i++) agents.update(1 / 60, p, collision);
+  assert.equal(save.state.components, 100, "só 1 lote: orçamento da rodada respeitado");
+  assert.equal(save.state.automationStats.autoBuySpentTotal, 300, "não drenou em rodadas repetidas");
+  assert.equal(events.filter(e => e.kind === "operator-buy").length, 1, "uma única rodada");
+  // Mudar a config destrava uma nova rodada.
+  p.setAutomationConfig({ maxBudgetPerBuy: 900 });
+  for (let i = 0; i < 60 * 60; i++) agents.update(1 / 60, p, collision);
+  assert.ok(save.state.components > 100, "retomou após mudar o orçamento");
 });
 
 await Promise.all(pending);

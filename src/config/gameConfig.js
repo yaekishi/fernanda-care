@@ -4,7 +4,7 @@
 // importam módulos com segurança no Safari) — os testes automatizados
 // conferem que as cópias batem. Ao publicar, subir a versão aqui e nas
 // cópias literais.
-export const BUILD_ID = "VS06-v29-20270102";
+export const BUILD_ID = "VS06-v30-20270102";
 export const BUILD_LABEL = (() => {
   const m = BUILD_ID.match(/^(VS\d+)-v(\d+)-/);
   return m ? `${m[1]} · v${m[2]}` : BUILD_ID;
