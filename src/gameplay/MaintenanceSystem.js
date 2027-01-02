@@ -98,9 +98,11 @@ export function isWarning(building) {
 // Posto de espera de cada manutentor (perto do depósito, fora dos
 // colliders): índice global 0..5 espalha sem sobrepor.
 export function maintainerPost(index) {
-  // v27: pátio aberto a oeste das baias, longe de paletes/depósito —
-  // corpo inteiro visível da câmera sul, sem nascer dentro de objeto.
-  return { x: -12.5 + (index % 3) * 1.7, z: 1.0 + Math.floor(index / 3) * 6.6 };
+  // v28: praça aberta sudoeste, ao sul do depósito e longe de
+  // bancada/linha/depósito (playtest v27: 3 contratados, 0 vistos —
+  // postos antigos ficavam atrás de objetos na leitura da câmera).
+  // Corpo inteiro, pés no chão, anel colorido no posto (TeamVisuals).
+  return { x: -14.6 + (index % 3) * 1.9, z: 10.6 + Math.floor(index / 3) * 2.3 };
 }
 
 // Agentes dos manutentores: lógica pura de deslocamento/serviço, sem

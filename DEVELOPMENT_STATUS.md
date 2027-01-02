@@ -1,5 +1,21 @@
 # Development Status
 
+## v28 corretiva — playtest v27 (local, NÃO publicada)
+Build `VS06-v28-20270102`. Fernanda na praça aberta ao sul do
+escritório (raio 5,4, balão+botão na mesma condição, clique nela
+abre Missões, escritório aberto na frente). Equipe unificada
+(TeamVisuals: conta do painel = rigs no mundo, postos abertos com
+anel colorido). Linha fixa decorativa (4 caixas iguais) removida;
+estações sem casca igual, lâmpada grande + peça móvel em todas,
+faminta vermelha/congelada. Depósito/expedição por distância à
+borda (4 lados). Marcador de objetivo com clamp que nunca fica sob
+reset/joystick; postes verticais reforçados. Zoom landscape mantido.
+Sem sistema novo/economia/schema. 128 testes verdes (incl. DOM com
+save do playtest R$8.565/pedido 125/componentes 0/equipe 3); cena
+134 meshes/55,7k tri. Relatório:
+`~/workspace/goals/jogo-fernanda-care/hidden_files/relatorio-v28.md`.
+NÃO é aprovação visual no iPhone; publicação agrupada depois.
+
 ## v27 corretiva — playtest da v26 (local, NÃO publicada)
 Build `VS06-v27-20270102`. Fernanda invisível era ocultação (atrás da
 mesa, sob o telhado; rig provado correto com Three real): agora em pé

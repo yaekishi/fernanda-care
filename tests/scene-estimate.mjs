@@ -244,17 +244,17 @@ export async function estimateScene(baseDir, { stations = 5 } = {}) {
 
   // Equipe (v22/v23): pior caso = 6 manutentores + operador +
   // expedidor, rigs fundidos de 3 meshes cada.
-  const { MaintainerVisuals } = await imp("src/characters/Maintainers.js");
-  const maintainers = new MaintainerVisuals(T, manager, materials);
-  maintainers.sync(["mechanical", "mechanical", "electrical", "electrical",
-    "programming", "programming"].map((specialty, i) =>
-    ({ id: `m${i}`, specialty })));
-  snap("+6 manutentores");
-  const { StaffVisuals } = await imp("src/characters/Staff.js");
-  const staff = new StaffVisuals(T, manager, materials);
-  staff.sync([{ id: "logistics-1", role: "logistics" },
-    { id: "shipper-1", role: "shipper" }]);
-  snap("+operador/expedidor");
+  // v28: equipe unificada (rigs + anéis de posto instanciados).
+  const { TeamVisuals } = await imp("src/characters/TeamVisuals.js");
+  const team = new TeamVisuals(T, manager, materials);
+  team.sync({
+    maintainers: ["mechanical", "mechanical", "electrical", "electrical",
+      "programming", "programming"].map((specialty, i) =>
+      ({ id: `m${i}`, specialty })),
+    staff: [{ id: "logistics-1", role: "logistics" },
+      { id: "shipper-1", role: "shipper" }]
+  });
+  snap("+equipe completa (8 rigs + aneis)");
 
   try {
     const fx = await imp("src/rendering/Effects.js");

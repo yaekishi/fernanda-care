@@ -7,10 +7,13 @@
 // (botão "Falar com a Fernanda") abre o painel de missões.
 import { mergeByMaterial, addOutline } from "../rendering/mergeStatic.js";
 
-// v27: na FRENTE da mesa, fora da projeção do telhado (antes atrás da
-// mesa, sob o telhado: mesa+telhado+parede a escondiam da câmera sul).
-export const FERNANDA_POS = { x: -17.5, z: -6.0 };
-export const FERNANDA_INTERACT_RADIUS = 3.6;
+// v28: praça aberta ao SUL do escritório (playtest v27: colado nela
+// não aparecia balão/botão — mesa/paredes bloqueavam a rota e o raio
+// de 3,6 era curto para a câmera afastada). Agora corpo inteiro em
+// área livre, rota direta do pátio e raio generoso: aproximar mostra
+// balão + botão, afastar some (mesma condição nos dois).
+export const FERNANDA_POS = { x: -17.5, z: -4.2 };
+export const FERNANDA_INTERACT_RADIUS = 5.4;
 export const OFFICE_POS = { x: -17.5, z: -8.6 };
 
 export function distanceToFernanda(pos) {
@@ -131,11 +134,14 @@ export class Fernanda {
     add(new T.BoxGeometry(3.6, 0.14, 0.16), trim, -1.4, 2.8, -1.86);
     add(new T.BoxGeometry(3.6, 0.14, 0.16), trim, -1.4, 1.2, -1.86);
     for (const sx of [-1, 1]) {
-      add(new T.BoxGeometry(0.3, 3.4, 4.4), wall, sx * 3.65, 1.7, 0);
-      add(new T.BoxGeometry(0.12, 1.3, 2.6), m.glass, sx * 3.48, 2.0, 0.2);
+      // Laterais só na metade norte e baixas na frente (v28): sem
+      // parede alta escondendo Sidney/Fernanda da câmera sul.
+      add(new T.BoxGeometry(0.3, 3.4, 2.3), wall, sx * 3.65, 1.7, -1.05);
+      add(new T.BoxGeometry(0.12, 1.3, 2.0), m.glass, sx * 3.48, 2.0, -1.0);
+      add(new T.BoxGeometry(0.3, 0.85, 2.1), wall, sx * 3.65, 0.42, 1.15);
     }
-    // Telhado/faixa + placa.
-    add(new T.BoxGeometry(8.1, 0.35, 4.9), m.coral, 0, 3.58, 0);
+    // Telhado recuado (não projeta sobre a praça da Fernanda) + placa.
+    add(new T.BoxGeometry(8.1, 0.35, 3.6), m.coral, 0, 3.58, -0.65);
     add(new T.BoxGeometry(8.1, 0.5, 0.3), m.navy, 0, 3.2, 2.25);
     const signTex = makeSignTexture(T, "ESCRITÓRIO", "#18324e");
     const sign = add(

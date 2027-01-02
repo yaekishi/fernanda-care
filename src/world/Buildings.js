@@ -9,7 +9,7 @@
 // expansão = moldura âmbar segmentada com cantos (visível antes de
 // comprar); ocupada = base da estação cobre a moldura.
 import { STATION_GRID, bayPosition } from "./Collision.js";
-import { mergeByMaterial, getOutlineMaterial } from "../rendering/mergeStatic.js";
+import { mergeByMaterial } from "../rendering/mergeStatic.js";
 
 // Posição mundial da estação de índice i (feedback/partículas).
 export function stationPosition(index) {
@@ -148,7 +148,7 @@ export class Buildings {
       const chute = B(new T.BoxGeometry(0.62, 0.1, 0.8), m.concrete, 1.22, 0.55, 0.65);
       chute.rotation.z = -0.42;
       // Poste da lâmpada de status (a lâmpada instanciada senta nele).
-      B(new T.BoxGeometry(0.12, 1.9, 0.12), m.navy, 0.98, 1.5, -0.75); // poste da lâmpada (v27)
+      B(new T.BoxGeometry(0.14, 2.3, 0.14), m.navy, 0.98, 1.65, -0.75); // poste da lâmpada (v28: alto)
       // Detalhes de silhueta por tipo (v26): prensa, funil, pórtico,
       // painel de calibração — máquina reconhecível, não caixa genérica.
       if (type === "starter") {
@@ -217,9 +217,9 @@ export class Buildings {
         }
         B(new T.BoxGeometry(1.95, 0.14, 1.2), m.orange, -0.25, 2.88, -0.45);
       }
-      // Contorno sutil do corpo (casca invertida; funde com os demais).
-      B(new T.BoxGeometry(1.78, 1.78, 1.58),
-        getOutlineMaterial(T) || m.dark, -0.3, 1.42, -0.45);
+      // v28: SEM caixa de contorno igual em toda estação — a casca
+      // 1,78³ de costas dominava a silhueta e todas liam como a mesma
+      // caixa. A identidade vem do corpo/peças próprias de cada tipo.
     });
 
     mergeByMaterial(T, staticGroup, {
@@ -256,8 +256,8 @@ export class Buildings {
     const products = make(
       new T.BoxGeometry(0.28, 0.22, 0.28), m.yellow, n * 3);
     const lamps = make(
-      new T.SphereGeometry(0.24, 12, 10),
-      this._lampMaterial || m.teal, n); // esfera legível em toda estação
+      new T.SphereGeometry(0.31, 12, 10),
+      this._lampMaterial || m.teal, n); // esfera grande em TODA estação (v28)
     const alerts = make(new T.ConeGeometry(0.42, 0.85, 4), m.red, n);
     // Peça móvel por estação (prensa/cabeçote/pórtico): sobe-desce ou
     // desliza produzindo; congela faminta/quebrada (v26).
@@ -321,7 +321,7 @@ export class Buildings {
 
       const { x: gx, z: gz } = station;
       // Lâmpada de status (cor por instância + pulso de escala).
-      this._setInstance(dyn.lamps, index, gx + 0.98, 2.55, gz - 0.75, {},
+      this._setInstance(dyn.lamps, index, gx + 0.98, 2.95, gz - 0.75, {},
         { x: lampScale, y: faulted ? 1.2 : 1, z: lampScale });
       if (dyn.lamps.setColorAt && this.T.Color) {
         dyn.lamps.setColorAt(index, new this.T.Color(LAMP_COLORS[lampState]));

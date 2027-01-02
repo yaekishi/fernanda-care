@@ -66,9 +66,9 @@ function buildStaticColliders() {
   // da caixa sólida do prédio — era por isso que as estações compradas
   // ficavam invisíveis). Apron frontal livre p/ estações e spawn.
   list.push(aabb(7, -13.5, 12.25, 9.5, "galpao"));
-  // Linha de produção fixa decorativa (4 módulos, centro 1,-1.6,
-  // entre a frente do galpão e a 1ª fileira de baias, com corredor).
-  list.push(aabb(1, -1.6, 7.55, 1.4, "linha-fixa"));
+  // v28: a antiga "linha fixa" decorativa (4 caixas iguais sem
+  // lâmpada/animação) foi REMOVIDA — parecia estação de produção e
+  // confundia com as estações reais das baias. Apron livre.
   // Bancada + armário de ferramentas.
   list.push(aabb(-13, -1.4, 1.6, 1.65, "bancada"));
   // Depósito (oeste) e expedição (leste) do C2 — espelham StockPoints.js;
@@ -79,11 +79,12 @@ function buildStaticColliders() {
   // Frente (sul) aberta; raio de interação alcança antes da mesa.
   // Espelha Fernanda.js (OFFICE_POS -17.5,-8.6; mesa em z local +1.1).
   list.push(aabb(-17.5, -10.65, 3.8, 0.25, "escritorio-fundo"));
-  list.push(aabb(-21.15, -8.6, 0.25, 2.2, "escritorio-oeste"));
-  list.push(aabb(-13.85, -8.6, 0.25, 2.2, "escritorio-leste"));
+  // Laterais só na metade norte (v28, espelha o visual aberto).
+  list.push(aabb(-21.15, -9.65, 0.25, 1.15, "escritorio-oeste"));
+  list.push(aabb(-13.85, -9.65, 0.25, 1.15, "escritorio-leste"));
   list.push(aabb(-17.5, -7.5, 1.7, 0.55, "mesa-fernanda"));
-  // Fernanda em pé na frente da mesa (v27): corpo sólido, sem atravessar.
-  list.push(aabb(-17.5, -6.0, 0.45, 0.45, "fernanda"));
+  // Fernanda na praça aberta ao sul (v28): corpo sólido, sem atravessar.
+  list.push(aabb(-17.5, -4.2, 0.45, 0.45, "fernanda"));
   // Pallets de estoque (v27: só os dois do extremo oeste; os do leste
   // bloqueavam o caminho pátio→escritório e escondiam os manutentores).
   for (const [x, z] of PALLET_SPOTS) list.push(aabb(x, z, 1.6, 1.1, "pallet"));

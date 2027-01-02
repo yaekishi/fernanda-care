@@ -68,9 +68,11 @@ export function sanitizeAutomationConfig(raw) {
 // Posto de cada funcionário (ao lado do ponto, fora do collider do
 // pad): operador a oeste do depósito, expedidor a leste da expedição.
 export function staffPost(role) {
+  // v28: postos abertos e visíveis da câmera sul (operador a sudoeste
+  // do depósito, expedidor a sudeste da expedição), fora de colliders.
   return role === "logistics"
-    ? { x: DEPOT_POINT.x - 2.6, z: DEPOT_POINT.z + 1.8 }
-    : { x: SHIPPING_POINT.x + 2.6, z: SHIPPING_POINT.z + 1.8 };
+    ? { x: DEPOT_POINT.x - 3.1, z: DEPOT_POINT.z + 2.6 }
+    : { x: SHIPPING_POINT.x + 3.1, z: SHIPPING_POINT.z + 2.6 };
 }
 // Ponto de trabalho (borda do pad, alcançável sem atravessar o collider).
 export function staffWorkPoint(role) {

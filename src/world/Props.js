@@ -68,9 +68,13 @@ export class Props {
     // Light poles with visible lamp heads
     // Postes retos, proporcionais e com base assentada (v27).
     for(let x of [-24,-8,8,24]){
-      add(new T.CylinderGeometry(.34,.42,.3,10),this.m.concrete,x,.15,19);
-      add(new T.CylinderGeometry(.09,.13,3.4,8),this.m.navy,x,1.95,19);
-      add(new T.BoxGeometry(.7,.18,.4),this.m.yellow,x,3.72,19);
+      // v28: poste grosso, base larga e travessa simétrica — leitura
+      // vertical inequívoca (playtest viu o leste/sul "inclinado").
+      add(new T.CylinderGeometry(.5,.62,.36,12),this.m.concrete,x,.18,19);
+      add(new T.CylinderGeometry(.14,.18,3.6,10),this.m.navy,x,2.1,19);
+      add(new T.BoxGeometry(1.15,.16,.3),this.m.navy,x,3.95,19);
+      add(new T.BoxGeometry(.42,.2,.42),this.m.yellow,x-.42,3.82,19);
+      add(new T.BoxGeometry(.42,.2,.42),this.m.yellow,x+.42,3.82,19);
     }
     // Roadside parking bay markings and stylized parked vehicles
     for(let i=0;i<3;i++){

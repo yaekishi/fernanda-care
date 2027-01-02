@@ -3,8 +3,18 @@
 // (testável em node); a classe só monta a cena com o THREE injetado.
 // Posições livres da grade de estações (x -4.8..4.95) e do spawn (0,5.6):
 // depósito a oeste, expedição a leste, ambos ao sul do galpão.
-export const DEPOT_POINT = { id: "depot", label: "Depósito", x: -9.5, z: 4.2, radius: 4.4 };
-export const SHIPPING_POINT = { id: "shipping", label: "Expedição", x: 9.5, z: 5.2, radius: 4.4 };
+export const DEPOT_POINT = { id: "depot", label: "Depósito", x: -9.5, z: 4.2, radius: 4.4, halfWidth: 1.85, halfDepth: 1.4 };
+export const SHIPPING_POINT = { id: "shipping", label: "Expedição", x: 9.5, z: 5.2, radius: 4.4, halfWidth: 1.85, halfDepth: 1.4 };
+// v28: alcance medido da BORDA da plataforma (retângulo), não do
+// centro — playtest: botão só pelo leste/sudeste, não pelo
+// sul/sudoeste junto às pilhas. Agora todos os lados alcançam igual.
+export const STOCK_REACH = 3.4;
+export function stockPointDistance(pos, point) {
+  if (!pos) return Infinity;
+  const dx = Math.max(0, Math.abs(pos.x - point.x) - (point.halfWidth || 0));
+  const dz = Math.max(0, Math.abs(pos.z - point.z) - (point.halfDepth || 0));
+  return Math.hypot(dx, dz);
+}
 export const STOCK_POINTS = [DEPOT_POINT, SHIPPING_POINT];
 
 // Qual ponto está ao alcance do jogador (ou null). Se os dois estivessem
@@ -14,8 +24,8 @@ export function nearestStockPoint(pos) {
   let best = null;
   let bestDist = Infinity;
   for (const point of STOCK_POINTS) {
-    const dist = Math.hypot(pos.x - point.x, pos.z - point.z);
-    if (dist <= point.radius && dist < bestDist) {
+    const dist = stockPointDistance(pos, point);
+    if (dist <= STOCK_REACH && dist < bestDist) {
       best = point;
       bestDist = dist;
     }

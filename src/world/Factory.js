@@ -43,18 +43,17 @@ export class Factory {
       addBox(new T.CylinderGeometry(.72,.72,.25,10),this.m.coral,x,10.45,-7);
     }
     this.M.add(b);
-    // Production line: repeated framed stations with rollers and safety-yellow edges
-    const line=new T.Group(); line.position.set(-5,0,-1.6); // v26: apron entre galpão e baias
-    for(let i=0;i<4;i++){
-      const x=i*4;
-      addBox(new T.BoxGeometry(3.1,2.25,2.8),i%2?this.m.blue:this.m.yellow,x,1.2,0,line);
-      addBox(new T.BoxGeometry(2.65,.16,2.35),this.m.dark,x,2.38,0,line);
-      addBox(new T.BoxGeometry(3.3,.18,3),this.m.navy,x,.18,0,line);
-      for(let r=-1;r<=1;r++) addBox(new T.CylinderGeometry(.12,.12,2.5,8),this.m.concrete,x+r*.85,2.05,0,line).rotation.z=Math.PI/2;
-      addBox(new T.BoxGeometry(3.2,.14,.16),this.m.yellow,x,2.55,1.45,line);
-      addBox(new T.BoxGeometry(.35,.8,.35),this.m.coral,x+1.2,2.85,-1,line);
-    }
-    this.M.add(line);
+    // v28: REMOVIDA a linha fixa decorativa (4 caixas grandes iguais
+    // amarelo/azul, tampa preta e chaminé, sem lâmpada nem movimento):
+    // no playtest ela lia como "as estações" e as estações reais das
+    // baias pareciam a máquina menor secundária. No lugar, só marcação
+    // baixa no piso do apron (faixa de pedestres + cantos), sem volume
+    // que compita com estação de verdade nem bloqueie rota.
+    const apron=new T.Group(); apron.position.set(1,0,-1.6);
+    addBox(new T.BoxGeometry(15,.06,.35),this.m.yellow,0,.05,1.55,apron);
+    addBox(new T.BoxGeometry(15,.06,.35),this.m.yellow,0,.05,-1.55,apron);
+    for(let i=0;i<7;i++) addBox(new T.BoxGeometry(1.1,.06,.5),this.m.white,-6+i*2,.06,0,apron);
+    this.M.add(apron);
     // Detailed workbench and tool cabinet
     const bench=new T.Group(); bench.position.set(-13,0,-1);
     addBox(new T.BoxGeometry(3.2,.18,1.8),this.m.coral,0,1.2,0,bench);

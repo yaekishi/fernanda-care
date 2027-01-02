@@ -89,8 +89,8 @@ const uiStub = { refresh() {} };
 
 // ---------- identidade / BUILD_ID ----------
 test("BUILD_ID formato e label", () => {
-  assert.match(BUILD_ID, /^VS06-v27-\d{8}$/);
-  assert.equal(BUILD_LABEL, "VS06 · v27");
+  assert.match(BUILD_ID, /^VS06-v28-\d{8}$/);
+  assert.equal(BUILD_LABEL, "VS06 · v28");
   assert.equal(GAME.buildId, BUILD_ID);
   assert.equal(GAME.version, undefined);
 });
@@ -809,13 +809,13 @@ test("Fernanda: proximidade, frase da missão com produto, rig e idle/aceno", as
 test("escritório da Fernanda: mesa/paredes colidem, frente aberta", () => {
   const world = new CollisionWorld();
   // Andando para o norte em direção à mesa: para antes dela.
-  const pos = { x: FERNANDA_POS.x, z: -4.5 };
+  const pos = { x: FERNANDA_POS.x, z: -2.8 };
   for (let i = 0; i < 120; i++) world.move(pos, 0, -0.05);
   assert.ok(pos.z >= FERNANDA_POS.z + 0.45 + PLAYER_RADIUS - 1e-6,
     `parou na Fernanda sem atravessar: z=${pos.z}`);
   assert.equal(isNearFernanda(pos), true, "interação alcança da frente da mesa");
   // Lateral do escritório bloqueia.
-  const side = { x: -11, z: -8.6 };
+  const side = { x: -11, z: -9.6 };
   for (let i = 0; i < 120; i++) world.move(side, -0.05, 0);
   assert.ok(side.x >= -13.85 + 0.25 + PLAYER_RADIUS - 1e-6, `parou na lateral: x=${side.x}`);
 });
@@ -945,13 +945,13 @@ test("diagonal normalizada, analógico preservado", () => {
   assert.ok(Math.abs(a.len - 0.5) < 1e-9);
 });
 
-test("parede do galpão/linha bloqueia e desliza (v26 galpão recuado)", () => {
+test("parede do galpão bloqueia e desliza (v28 apron sem linha fixa)", () => {
   const world = new CollisionWorld();
-  // Apron sul da linha fixa (borda z=-0.2; galpão atrás, frente z=-4),
-  // andando para o norte (-z) e leste (+x): para na linha e desliza.
+  // Apron livre (linha fixa removida na v28); galpão frente z=-4:
+  // andando para o norte (-z) e leste (+x): para no galpão e desliza.
   const pos = { x: 0, z: 0.9 };
-  for (let i = 0; i < 120; i++) world.move(pos, 0.05, -0.05);
-  assert.ok(pos.z >= -0.2 + PLAYER_RADIUS - 1e-6, `z parou na parede: ${pos.z}`);
+  for (let i = 0; i < 160; i++) world.move(pos, 0.05, -0.05);
+  assert.ok(pos.z >= -4 + PLAYER_RADIUS - 1e-6, `z parou na parede: ${pos.z}`);
   assert.ok(pos.x > 3, `deslizou para leste: x=${pos.x}`);
   assert.equal(collides(pos.x, pos.z, PLAYER_RADIUS, world.all), false);
 });
@@ -1028,7 +1028,8 @@ test("limite do mundo mantido e velocidade diagonal = velocidade reta", () => {
 
 test("colliders estáticos cobrem os props principais", () => {
   const labels = new Set(STATIC_COLLIDERS.map(c => c.label));
-  for (const label of ["galpao", "linha-fixa", "bancada", "deposito", "expedicao", "pallet", "tambor", "cone", "arvore", "carro", "poste", "cerca-sul", "cerca-norte", "cerca-oeste", "cerca-leste"]) {
+  assert.ok(!labels.has("linha-fixa"), "linha fixa decorativa removida (v28)");
+  for (const label of ["galpao", "bancada", "deposito", "expedicao", "pallet", "tambor", "cone", "arvore", "carro", "poste", "cerca-sul", "cerca-norte", "cerca-oeste", "cerca-leste"]) {
     assert.ok(labels.has(label), `falta collider ${label}`);
   }
 });
@@ -1052,9 +1053,10 @@ test("Player usa colisão, spawn seguro e diagonal normalizada", async () => {
   player.build(world.findSpawn());
   assert.deepEqual(
     { x: player.root.position.x, z: player.root.position.z }, { x: 0, z: 5.6 });
-  // 2s para o norte: para na linha fixa do apron (v26), não atravessa
+  // 2s para o norte: apron livre (v28 sem linha fixa), para no galpão
   for (let i = 0; i < 120; i++) player.update(1 / 60, { x: 0, y: -1 });
-  assert.ok(player.root.position.z >= 0.25 - 1e-6 && player.root.position.z < 1,
+  assert.ok(player.root.position.z >= -4 + PLAYER_RADIUS - 1e-6 &&
+    player.root.position.z < -3,
     `z=${player.root.position.z}`);
   assert.equal(collides(player.root.position.x, player.root.position.z, PLAYER_RADIUS, world.all), false);
   // diagonal 1s em área livre percorre ~6 unidades
@@ -3495,9 +3497,9 @@ test("v26 cerca perimetral: colisão nos 4 lados, sem sair do pátio", () => {
     assert.ok(t.check(pos), `cerca bloqueia: ${JSON.stringify(pos)}`);
   }
   // Caminho até a Fernanda (frente sul do escritório) livre.
-  assert.ok(!collides(-17.5, -4.6, PLAYER_RADIUS, world.all),
-    "chega na frente do escritório sem parede invisível");
-  assert.ok(isNearFernanda({ x: -17.5, z: -4.6 }), "raio de interação alcança");
+  assert.ok(!collides(-17.5, -3.0, PLAYER_RADIUS, world.all),
+    "chega na praça da Fernanda sem parede invisível");
+  assert.ok(isNearFernanda({ x: -17.5, z: -3.0 }), "raio de interação alcança");
 });
 
 test("v26 estações nas baias fora do galpão, com peça móvel animada", async () => {
@@ -3676,12 +3678,325 @@ test("v27 P2: comprar de todos os lados, indicador fora dos botões", () => {
       `botão comprar alcança: ${JSON.stringify(pt)}`);
   }
   const ui = readFileSync(join(root, "src/ui/UIManager.js"), "utf8");
-  assert.ok(ui.includes("window.innerWidth - 150"),
-    "indicador clampado na faixa central");
-  assert.ok(ui.includes("window.innerHeight - 300"),
-    "indicador acima dos botões laterais");
+  assert.ok(ui.includes("clampObjectivePosition"),
+    "indicador clampado na faixa central (v28)");
 });
 
+
+test("zoom landscape: botões laterais sem sobreposição e dentro do viewport", () => {
+  // Simula a cascata das regras landscape de mobile.css (mesma especificidade:
+  // a última declaração vence) e o posicionamento explícito no grid.
+  const css = readFileSync(join(root, "styles/mobile.css"), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [];
+  const mediaRe = /@media[^{]*landscape[^{]*\{/g;
+  let m;
+  while ((m = mediaRe.exec(css))) {
+    let depth = 1, i = mediaRe.lastIndex;
+    while (depth > 0 && i < css.length) {
+      if (css[i] === "{") depth++;
+      else if (css[i] === "}") depth--;
+      i++;
+    }
+    const body = css.slice(mediaRe.lastIndex, i - 1);
+    for (const r of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const decls = {};
+      for (const d of r[2].split(";")) {
+        const [k, ...v] = d.split(":");
+        if (k && v.length) decls[k.trim()] = v.join(":").trim();
+      }
+      for (const sel of r[1].split(",")) rules.push({ sel: sel.trim(), decls });
+    }
+  }
+  const cascade = sel => Object.assign({}, ...rules.filter(r => r.sel === sel).map(r => r.decls));
+  const box = cascade("#action-buttons");
+  const btn = cascade("#action-buttons button");
+  const colW = parseFloat(box["grid-template-columns"]);
+  const gap = parseFloat(box.gap);
+  const size = parseFloat(btn.width);
+  assert.ok(size >= 44, `alvo de toque >= 44px (é ${size})`);
+  const bottom = parseFloat(box.bottom.match(/calc\((\d+)px/)[1]);
+  const ids = ["mute-button", "reset-button", "zoom-in", "zoom-out", "build-button"];
+  const cells = new Map();
+  let maxRow = 0;
+  for (const id of ids) {
+    const d = cascade(`#action-buttons #${id}`);
+    assert.ok(d["grid-column"] && d["grid-row"],
+      `${id} precisa de célula explícita no grid landscape (sem auto-placement)`);
+    const col = parseInt(d["grid-column"]);
+    const span = /span\s+(\d+)/.exec(d["grid-column"]) ? parseInt(RegExp.$1) : 1;
+    const row = parseInt(d["grid-row"]);
+    maxRow = Math.max(maxRow, row);
+    for (let c = col; c < col + span; c++) {
+      const key = `${row}:${c}`;
+      assert.ok(!cells.has(key),
+        `${id} sobrepõe ${cells.get(key)} na célula linha ${row} coluna ${c}`);
+      cells.set(key, id);
+    }
+  }
+  const gridH = maxRow * size + (maxRow - 1) * gap;
+  for (const h of [393, 430]) { // alturas landscape iPhone (852x393, 932x430)
+    assert.ok(bottom + gridH <= h,
+      `grupo de ações (${gridH}px + bottom ${bottom}px) cabe em ${h}px de altura`);
+  }
+  assert.ok(2 * colW + gap <= 200, "grupo não invade o HUD em landscape");
+  // Portrait: coluna flexível em game.css, botões >= 44px, cabe em 393x852.
+  const game = readFileSync(join(root, "styles/game.css"), "utf8");
+  const pBtn = /#action-buttons button\{[^}]*height:(\d+)px/.exec(game);
+  const pBottom = /#action-buttons\{[^}]*bottom:calc\((\d+)px/.exec(game);
+  assert.ok(pBtn && parseInt(pBtn[1]) >= 44, "portrait: botão >= 44px");
+  assert.ok(pBottom && 5 * parseInt(pBtn[1]) + 4 * 9 + parseInt(pBottom[1]) <= 852,
+    "portrait: 5 botões cabem em 852px de altura");
+});
+
+
+// ---------- v28 corretiva (playtest v27, save real) ----------
+// Save do playtest: R$ 8.565, pedido de 125 pronto, componentes 0,
+// equipe de 3 no painel. Os testes v27 passavam porque só provavam
+// lógica pura/geometria com THREE falso — nunca o ciclo DOM
+// (botão/balão), nunca Factory (as 4 caixas) e nunca a conta
+// painel × mundo. Estes reproduzem esse estado.
+function playtestState() {
+  return normalizeSave({
+    version: 10, money: 8565, components: 0, finished: 125,
+    ordersDelivered: 1, produced: 400, machineBuilt: true,
+    buildings: [{ id: "b0", type: "starter", automated: true, condition: 100 }],
+    maintainers: [
+      { id: "mec-1", specialty: "mechanical" },
+      { id: "mec-2", specialty: "mechanical" },
+      { id: "prog-1", specialty: "programming" }
+    ],
+    staff: [], missionsDone: ["build-first", "buy-components",
+      "produce-units", "first-delivery", "automate-station"],
+    tutorialWelcomeSeen: true, lastSavedAt: 1
+  });
+}
+function fakeDom() {
+  class El {
+    constructor() {
+      this.children = []; this.style = { setProperty() {} };
+      this.dataset = {}; this.textContent = ""; this.innerHTML = "";
+      this.disabled = false; this.onclick = null;
+      const set = new Set(["hidden"]);
+      this.classList = {
+        add: c => set.add(c), remove: c => set.delete(c),
+        contains: c => set.has(c),
+        toggle: (c, force) => { force ? set.add(c) : set.delete(c); }
+      };
+      this._set = set;
+    }
+    addEventListener() {}
+    append(...cs) { this.children.push(...cs); }
+    appendChild(c) { this.children.push(c); return c; }
+    setAttribute() {}
+    querySelector() { return null; }
+    querySelectorAll() { return []; }
+    insertAdjacentHTML() {}
+    getContext() {
+      return new Proxy({}, { get: () => () => {}, set: () => true });
+    }
+  }
+  const els = new Map();
+  const documentStub = {
+    querySelector(sel) {
+      if (!els.has(sel)) els.set(sel, new El());
+      return els.get(sel);
+    },
+    querySelectorAll() { return []; },
+    createElement() { return new El(); }
+  };
+  return { els, documentStub, El };
+}
+
+test("v28 playtest: Fernanda balão+botão aparecem perto, somem longe, clique abre missão", async () => {
+  const { UIManager } = await import("../src/ui/UIManager.js");
+  const { els, documentStub } = fakeDom();
+  const prevDoc = globalThis.document, prevWin = globalThis.window;
+  globalThis.document = documentStub;
+  globalThis.window = { innerWidth: 393, innerHeight: 852 };
+  try {
+    const state = playtestState();
+    assert.equal(state.money, 8565);
+    assert.equal(state.components, 0);
+    const save = { state, markDirty() {}, write() {} };
+    const sound = { unlock() {}, click() {}, isMuted: () => false,
+      toggleMuted: () => false };
+    const ui = new UIManager(save, sound);
+    const production = new ProductionSystem(save, uiStub);
+    assert.equal(production.getOrderSize(), 125, "pedido 125 do playtest");
+    assert.equal(production.canDeliverOrder(), true, "pedido pronto");
+    assert.equal(production.isStarved(), true, "componentes 0 = faminto");
+    ui.game = { production };
+    ui.building = { catalog: () => BUILDING_CATALOG };
+    els.get("#panel").classList.add("hidden");
+    const talk = els.get("#ctx-fernanda");
+    const container = documentStub.querySelector("#context-actions");
+    const bubble = documentStub.querySelector("#fernanda-bubble");
+    // Longe: nada.
+    ui.updateContextAction({ x: 0, z: 5.6 });
+    ui.updateFernandaBubble(null, "");
+    assert.ok(talk.classList.contains("hidden"), "longe: sem botão");
+    assert.ok(bubble.classList.contains("hidden"), "longe: sem balão");
+    // Colado nela (sul, rota livre): botão + balão.
+    const near = { x: FERNANDA_POS.x, z: FERNANDA_POS.z + 1.8 };
+    assert.ok(isNearFernanda(near));
+    ui._contextKey = "";
+    ui.updateContextAction(near);
+    assert.ok(!container.classList.contains("hidden"), "perto: container visível");
+    assert.ok(!talk.classList.contains("hidden"),
+      "perto: botão Falar com a Fernanda visível");
+    assert.match(talk.innerHTML, /Fernanda/);
+    ui.updateFernandaBubble({ x: 196, y: 300 }, "Oi, Sidney!");
+    assert.ok(!bubble.classList.contains("hidden"), "perto: balão visível");
+    assert.equal(bubble.textContent, "Oi, Sidney!");
+    // Clique no botão abre missões.
+    let opened = null;
+    ui.open = name => { opened = name; };
+    talk.onclick();
+    assert.equal(opened, "missions", "clique abre o painel de missões");
+    // Afastar some de novo.
+    ui._contextKey = "";
+    ui.updateContextAction({ x: 0, z: 5.6 });
+    ui.updateFernandaBubble(null, "");
+    assert.ok(talk.classList.contains("hidden"), "afastou: botão some");
+    assert.ok(bubble.classList.contains("hidden"), "afastou: balão some");
+    // Rota do spawn até ela livre (A*) e sem oclusão de parede alta.
+    const world = new CollisionWorld();
+    const { findPath } = await import("../src/world/Collision.js");
+    const path = findPath(world.all, { x: 0, z: 5.6 }, near, PLAYER_RADIUS);
+    assert.ok(path.length > 0, "rota livre até a Fernanda");
+    for (const pt of path) {
+      assert.ok(!collides(pt.x, pt.z, PLAYER_RADIUS - 0.02, world.all));
+    }
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});
+
+test("v28 playtest: equipe do painel = rigs no mundo (3 + staff)", async () => {
+  const { fakeTHREE } = await import("./scene-estimate.mjs");
+  const { TeamVisuals, teamRoster } = await import(
+    "../src/characters/TeamVisuals.js");
+  const state = playtestState();
+  const roster = teamRoster(state);
+  assert.equal(roster.length, 3, "painel conta 3");
+  const T = fakeTHREE();
+  const scene = new T.Group();
+  const team = new TeamVisuals(T, { scene, add: o => scene.add(o) }, {});
+  assert.equal(team.sync(state), 3, "mundo mostra 3 rigs");
+  const world = new CollisionWorld();
+  for (const member of roster) {
+    const rig = team.maintainers.rigs.get(member.id);
+    assert.ok(rig, `rig visível: ${member.id}`);
+    assert.deepEqual(
+      { x: rig.root.position.x, z: rig.root.position.z }, member.post,
+      "no posto aberto, não na origem/escondido");
+    assert.equal(rig.root.position.y, 0, "pés no chão");
+    assert.ok(!collides(member.post.x, member.post.z, 0.45, world.all),
+      `posto livre: ${JSON.stringify(member.post)}`);
+    let meshes = 0;
+    rig.root.traverse(o => { if (o.geometry) meshes++; });
+    assert.ok(meshes >= 5, "corpo inteiro");
+  }
+  assert.ok(team._rings, "anéis de posto presentes");
+  assert.equal(team._rings.count, 3, "1 anel por funcionário");
+  // Com operador+expedidor: 5 contados = 5 rigs.
+  state.staff = [{ id: "logistics-1", role: "logistics" },
+    { id: "shipper-1", role: "shipper" }];
+  assert.equal(teamRoster(state).length, 5);
+  assert.equal(team.sync(state), 5, "5 contados = 5 rigs");
+  for (const member of teamRoster(state).filter(m => m.kind === "staff")) {
+    assert.ok(team.staff.rigs.get(member.id), `rig staff: ${member.id}`);
+    assert.ok(!collides(member.post.x, member.post.z, 0.45, world.all),
+      `posto staff livre: ${member.role}`);
+  }
+  // Demitir todos: 0 rigs, sem resíduo.
+  state.maintainers = []; state.staff = [];
+  assert.equal(team.sync(state), 0);
+});
+
+test("v28 estações: sem as 4 caixas, lâmpada+animação em toda estação", async () => {
+  const factory = readFileSync(join(root, "src/world/Factory.js"), "utf8");
+  assert.ok(!factory.includes("3.1,2.25,2.8"),
+    "caixas decorativas removidas do Factory");
+  const { fakeTHREE } = await import("./scene-estimate.mjs");
+  const { makeMaterials } = await import("../src/rendering/Materials.js");
+  const { Buildings } = await import("../src/world/Buildings.js");
+  const types = ["starter", "molding", "pcb", "calibration", "warehouse"];
+  const T = fakeTHREE();
+  const scene = new T.Group();
+  const b = new Buildings(T, { scene, add: o => scene.add(o) }, makeMaterials(T));
+  b.sync(types.map((type, i) => ({ id: `s${i}`, type })), 0);
+  assert.equal(b._dynamic.lamps.count, types.length,
+    "lâmpada individual em TODA estação visível");
+  assert.equal(b._dynamic.movers.count, types.length,
+    "peça móvel em toda estação");
+  // Faminto (componentes 0 do playtest): lâmpada vermelha, congela.
+  b.update(1, true, types.map(() => ({ condition: 100 })));
+  for (let i = 0; i < 4; i++) {
+    assert.equal(b.getLampState(i), "red", `${types[i]} faminta vermelha`);
+  }
+  const frozen = b.stations.map(s => s.phase);
+  b.update(1, true, types.map(() => ({ condition: 100 })));
+  assert.deepEqual(b.stations.slice(0, 4).map(s => s.phase),
+    frozen.slice(0, 4), "faminta não anima");
+  // Com componentes: anima e lâmpada sai do vermelho.
+  b.update(0.6, false, types.map(() => ({ condition: 100 })));
+  assert.ok(b.stations[0].phase > frozen[0], "produzindo anima");
+  assert.notEqual(b.getLampState(0), "red");
+  // Sem caixa de contorno igual dominando a silhueta.
+  const buildingsSrc = readFileSync(join(root, "src/world/Buildings.js"), "utf8");
+  assert.ok(!buildingsSrc.includes("BoxGeometry(1.78, 1.78, 1.58)"),
+    "sem casca igual em toda estação");
+});
+
+test("v28 depósito/expedição: botão dos 4 lados e cantos", () => {
+  const world = new CollisionWorld();
+  for (const point of [DEPOT_POINT, SHIPPING_POINT]) {
+    const spots = [
+      { x: point.x, z: point.z + 3.6 }, { x: point.x, z: point.z - 3.6 },
+      { x: point.x - 4.2, z: point.z }, { x: point.x + 4.2, z: point.z },
+      { x: point.x - 3.4, z: point.z + 3.2 },
+      { x: point.x + 3.4, z: point.z + 3.2 },
+      { x: point.x - 3.4, z: point.z - 3.2 },
+      { x: point.x + 3.4, z: point.z - 3.2 }
+    ];
+    for (const pt of spots) {
+      if (collides(pt.x, pt.z, PLAYER_RADIUS, world.all)) continue;
+      assert.equal(nearestStockPoint(pt)?.id, point.id,
+        `${point.id} alcança de ${JSON.stringify(pt)}`);
+    }
+    // Sul/sudoeste junto às pilhas (falha do playtest) explicitamente.
+    assert.equal(nearestStockPoint(
+      { x: point.x - 2.5, z: point.z + 3.4 })?.id, point.id);
+    assert.equal(nearestStockPoint(
+      { x: point.x, z: point.z + 4.4 })?.id, point.id);
+  }
+});
+
+test("v28 marcador fora do reset e poste vertical", async () => {
+  const { clampObjectivePosition } = await import("../src/ui/UIManager.js");
+  // Portrait 393x852: pill (~180px) nunca sob a coluna de botões
+  // da direita (x >= 393-68) nem sob o menu inferior.
+  for (const screen of [{ x: 393, y: 852 }, { x: 0, y: 852 },
+      { x: 393, y: 0 }, { x: 200, y: 500 }]) {
+    const { x, y } = clampObjectivePosition(screen, 393, 852);
+    assert.ok(x + 90 <= 393 - 68 + 1, `pill fora do reset: x=${x}`);
+    assert.ok(x - 90 >= 68 - 1, `pill fora do joystick: x=${x}`);
+    assert.ok(y <= 852 - 430 + 1, `pill acima dos botões: y=${y}`);
+    assert.ok(y >= 150, "pill abaixo do HUD");
+  }
+  // Landscape 852x393.
+  const land = clampObjectivePosition({ x: 852, y: 393 }, 852, 393);
+  assert.ok(land.x + 90 <= 852 - 68, "landscape fora dos botões");
+  assert.ok(land.y <= 393 - 190 + 1, "landscape acima do menu");
+  // Poste leste/sul: geometria vertical (sem rotação) e base larga.
+  const props = readFileSync(join(root, "src/world/Props.js"), "utf8");
+  assert.ok(props.includes("CylinderGeometry(.14,.18,3.6,10)"),
+    "poste grosso vertical");
+  assert.ok(!/poste[^;]*rotation/.test(props), "poste sem inclinação");
+});
 
 await Promise.all(pending);
 console.log(`\n${passed} testes passaram`);

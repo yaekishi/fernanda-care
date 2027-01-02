@@ -31,6 +31,21 @@ export function clampOrderDisplay(progress, orderSize = 100) {
 }
 
 const fmt = n => Math.floor(n).toLocaleString("pt-BR");
+
+// v28: marcador de objetivo nunca sob botões laterais (reset/zoom à
+// direita, joystick à esquerda) nem sob o menu inferior — reserva
+// faixa central com margem maior que a largura da pill.
+export function clampObjectivePosition(screen, width, height) {
+  const sideReserve = width < 600 ? 160 : 190;
+  const portrait = height > width;
+  const topReserve = portrait ? 150 : 118;
+  const bottomReserve = portrait ? 430 : 190;
+  return {
+    x: Math.max(sideReserve, Math.min(width - sideReserve, screen.x)),
+    y: Math.max(topReserve,
+      Math.min(Math.max(topReserve, height - bottomReserve), screen.y))
+  };
+}
 export function fmtCountdown(seconds) {
   const total = Math.max(0, Math.ceil(seconds || 0));
   const m = Math.floor(total / 60);
@@ -139,9 +154,8 @@ export class UIManager {
       el.classList.add("hidden");
       return;
     }
-    // v27: faixa central livre — nunca sob joystick/botões laterais.
-    const x = Math.max(150, Math.min(window.innerWidth - 150, screen.x));
-    const y = Math.max(150, Math.min(window.innerHeight - 300, screen.y));
+    const { x, y } = clampObjectivePosition(
+      screen, window.innerWidth, window.innerHeight);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     const arrow = document.querySelector("#objective-arrow");

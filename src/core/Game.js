@@ -19,9 +19,8 @@ import { CollisionWorld, PLAYER_RADIUS } from "../world/Collision.js";
 import { StockPoints, DEPOT_POINT, SHIPPING_POINT } from "../world/StockPoints.js";
 import { stationPosition } from "../world/Buildings.js";
 import { MaintainerAgents } from "../gameplay/MaintenanceSystem.js";
-import { MaintainerVisuals } from "../characters/Maintainers.js";
 import { StaffAgents } from "../gameplay/StaffSystem.js";
-import { StaffVisuals } from "../characters/Staff.js";
+import { TeamVisuals } from "../characters/TeamVisuals.js";
 import { objectiveTarget } from "../gameplay/Objective.js";
 import { isFreshState } from "../save/SaveSchema.js";
 
@@ -50,10 +49,12 @@ export class Game {
     this.production.onBuildingBuilt = () => this.syncStations();
     // VS08: agentes + rigs dos manutentores (lógica pura + visual).
     this.maintainerAgents = new MaintainerAgents();
-    this.maintainerVisuals = new MaintainerVisuals(THREE, this.manager, this.worldMaterials);
-    // VS09: operador logístico + expedidor (agentes + rigs).
+    // VS09: operador logístico + expedidor (agentes).
     this.staffAgents = new StaffAgents();
-    this.staffVisuals = new StaffVisuals(THREE, this.manager, this.worldMaterials);
+    // v28: visual da equipe unificado (painel conta = mundo mostra).
+    this.teamVisuals = new TeamVisuals(THREE, this.manager, this.worldMaterials);
+    this.maintainerVisuals = this.teamVisuals.maintainers;
+    this.staffVisuals = this.teamVisuals.staff;
     this.debugColliderGroup = null;
     this.debugPlayerCircle = null;
     this.loop = new GameLoop(dt => this.update(dt), () => this.render());
@@ -83,6 +84,24 @@ export class Game {
 
     this.input.attach(this.player, this.camera);
     this.ui.bind(this);
+    // v28: clicar/tocar na Fernanda perto dela abre as missões
+    // (antes o clique no corpo não fazia nada). Longe, só orienta.
+    this.canvas.addEventListener("pointerdown", event => {
+      if (this.ui.titleOpen || !this.ui.panel.classList.contains("hidden")) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(ndc, this.camera.camera);
+      const hits = ray.intersectObject(this.fernanda.root, true);
+      if (!hits.length) return;
+      if (isNearFernanda(this.player.root.position)) {
+        this.ui.open("missions");
+      } else {
+        this.ui.toast("A Fernanda está na praça do escritório, a oeste. Chegue perto para falar com ela.");
+      }
+    });
   }
 
   start() {
@@ -93,8 +112,7 @@ export class Game {
     this.world.build();
     this.stockPoints.build();
     this.syncStations();
-    this.maintainerVisuals.sync(this.save.state.maintainers || []);
-    this.staffVisuals.sync(this.save.state.staff || []);
+    this.teamVisuals.sync(this.save.state);
     this.player.build(this.collision.findSpawn());
     this.ravena.build();
     this.fernanda.build();
@@ -202,11 +220,10 @@ export class Game {
     this.camera.update(dt);
     this.production.update(dt);
     this.maintainerAgents.update(dt, this.production, this.collision);
-    this.maintainerVisuals.sync(this.save.state.maintainers || []);
-    this.maintainerVisuals.update(dt, this.maintainerAgents.agents);
     this.staffAgents.update(dt, this.production, this.collision);
-    this.staffVisuals.sync(this.save.state.staff || []);
-    this.staffVisuals.update(dt, this.staffAgents.agents);
+    this.teamVisuals.sync(this.save.state);
+    this.teamVisuals.update(
+      dt, this.maintainerAgents.agents, this.staffAgents.agents);
     this.buildings3D.update(dt, this.production.isStarved(),
       this.save.state.buildings.map(b => ({
         condition: b.condition, faultType: b.faultType
